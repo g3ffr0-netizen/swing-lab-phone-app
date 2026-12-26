@@ -1,0 +1,9 @@
+{
+  "appId": "au.swinglab.golfcoach",
+  "appName": "Swing Lab Golf Coach",
+  "webDir": "www",
+  "bundledWebRuntime": false,
+  "server": {
+    "androidScheme": "https"
+  }
+}

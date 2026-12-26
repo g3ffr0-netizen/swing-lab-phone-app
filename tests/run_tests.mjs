@@ -1,0 +1,49 @@
+import assert from "node:assert/strict";
+import fs from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+
+import { SKILL_LEVELS, SIMPLE_TRICKY_LIES, SHORT_GAME_DRILLS, PRACTICE_REALITY_TIERS } from "../src/golf-data.js";
+import { computePracticeVsColdStats } from "../src/practice-tracker.js";
+import { analyzeSwingPlainEnglish } from "../src/swing-coach.js";
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const root = path.resolve(__dirname, "..");
+
+// 1. Validate zero personal names ("rusty", "geoff") and zero "mangrove" references across entire app
+const forbidden = /\b(rusty|geoff|mangrove)\b/i;
+for (const rel of ["index.html", "README.md", "manifest.webmanifest", "src/golf-data.js", "src/practice-tracker.js", "src/swing-coach.js", "src/app.js"]) {
+  const txt = fs.readFileSync(path.join(root, rel), "utf8");
+  assert.equal(forbidden.test(txt), false, `Found personal/local reference in ${rel}`);
+}
+
+// 2. Validate 4 levels, 6 super-basic tricky lies (each with 3 simple fields), short game drills, practice tiers
+assert.equal(SKILL_LEVELS.length, 4);
+assert.equal(SIMPLE_TRICKY_LIES.length, 6);
+for (const lie of SIMPLE_TRICKY_LIES) {
+  assert.ok(lie.setup && lie.aim && lie.feel, `${lie.title} must have setup, aim, feel`);
+}
+assert.ok(SHORT_GAME_DRILLS.length >= 4);
+assert.equal(PRACTICE_REALITY_TIERS.length, 3);
+
+// 3. Validate Practice vs. Cold Round side-by-side math (including 9-hole normalization)
+const stats = computePracticeVsColdStats([
+  { score: 94, holes: 18, practiced: false },
+  { score: 48, holes: 9, practiced: false }, // 96 eq18 -> cold avg 95.0
+  { score: 82, holes: 18, practiced: true },
+  { score: 42, holes: 9, practiced: true },  // 84 eq18 -> practiced avg 83.0
+]);
+assert.equal(stats.avgCold, 95.0);
+assert.equal(stats.avgPracticed, 83.0);
+assert.equal(stats.strokesSaved, 12.0);
+
+// 4. Validate Offline Plain-English Coach
+const review = await analyzeSwingPlainEnglish({ club: "7-Iron", miss: "Slice / Push Right", levelName: "Level 0" });
+assert.ok(review.text.includes("Plain-English Fix"));
+assert.ok(review.text.includes("Finish Feel"));
+
+// 5. Offline PWA check (zero external CDNs in index.html)
+const html = fs.readFileSync(path.join(root, "index.html"), "utf8");
+assert.ok(!/https?:\/\//i.test(html), "index.html must have zero external CDNs");
+
+console.log("ALL SWING LAB PHONE APP TESTS PASSED! (Zero personal/Mangrove refs, 6 Simple Lies, Practice vs Cold Proof, Offline PWA)");

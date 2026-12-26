@@ -1,0 +1,10 @@
+{
+  "name": "swing-lab-phone-app",
+  "version": "1.0.0",
+  "type": "module",
+  "description": "Swing Lab — Plain-English Golf Coach Phone App (PWA + Android Capacitor ready): 5 Golf Labs, Noob-Friendly Tricky Lies, Practice vs. Score Tracker, Box Breathing Mind Coach & 5-Second AI Swing Coach.",
+  "private": true,
+  "scripts": {
+    "test": "node tests/run_tests.mjs"
+  }
+}

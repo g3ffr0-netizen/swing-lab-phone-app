@@ -1,0 +1,18 @@
+{
+  "name": "Swing Lab — Plain-English Golf Coach",
+  "short_name": "Swing Lab",
+  "description": "Plain-English Golf Coach: 5-Second AI Swing #1 -> #2 Coach, Simple Tricky Lies, Practice vs. Score Tracker, Mind Coach & Saved Swings Locker.",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#071410",
+  "theme_color": "#10b981",
+  "orientation": "portrait-primary",
+  "icons": [
+    {
+      "src": "assets/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

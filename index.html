@@ -1,0 +1,212 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+  <meta name="theme-color" content="#10b981" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>Swing Lab — Plain-English Golf Coach</title>
+  <link rel="manifest" href="manifest.webmanifest" />
+  <link rel="icon" href="assets/icon.svg" type="image/svg+xml" />
+  <link rel="stylesheet" href="src/styles.css" />
+</head>
+<body>
+<div class="app-shell">
+  <header class="topbar">
+    <div class="brand-row">
+      <div>
+        <div class="brand-title">⛳ Swing Lab — Plain-English Golf Coach</div>
+        <div class="brand-sub" id="activeLevelSub">Zero textbook jargon · Offline range companion &amp; 5-second AI Swing Coach</div>
+      </div>
+      <button id="btnOpenSettings" class="pill-btn" type="button">⚙️ AI Key / Locker</button>
+    </div>
+
+    <div class="level-strip" id="levelStrip"></div>
+  </header>
+
+  <!-- TAB 1: FULL SWING (5-SECOND VIDEO COACH) -->
+  <section id="tab-swing" class="tab-panel active">
+    <div class="card">
+      <h2 class="section-title">🎯 5-Second Swing #1 → #2 Coach</h2>
+      <p class="hint">Film one 5-second clip, get <strong>1 Plain-English Fix + 1 Finish Feel</strong>, hit 5 balls, then film Swing #2 to prove it worked!</p>
+
+      <div class="grid-2">
+        <div class="field">
+          <label for="clubSel">Club</label>
+          <select id="clubSel">
+            <option>7-Iron</option>
+            <option>Driver</option>
+            <option>Pitching Wedge</option>
+            <option>Hybrid / 5-Wood</option>
+            <option>Sand Wedge</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="missSel">Usual Miss</label>
+          <select id="missSel">
+            <option>Slice / Push Right</option>
+            <option>Hook / Pull Left</option>
+            <option>Fat / Chunky</option>
+            <option>Thin / Topped</option>
+            <option>Inconsistent Contact</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="field">
+        <label for="swingNotes">Quick Note (optional)</label>
+        <input id="swingNotes" type="text" placeholder="e.g., Swing #2 testing smoother tempo" />
+      </div>
+
+      <div class="btn-row">
+        <label class="btn btn-primary" style="display:inline-flex;align-items:center;cursor:pointer;">
+          📹 Film / Pick 5s Swing Clip
+          <input id="videoInput" type="file" accept="video/*" capture="environment" style="display:none;" />
+        </label>
+        <button id="btnQuickFix" class="btn btn-gold" type="button">⚡ Instant Plain-English Fix (No Video)</button>
+      </div>
+
+      <div id="phaseStrip" class="phase-strip" style="display:none;"></div>
+      <div id="fixCard" class="fix-card" style="display:none;"></div>
+      <div id="swingStatus" class="status-bar"></div>
+    </div>
+
+    <div class="card">
+      <h3 class="section-title">🗄️ Saved Swings Locker (Offline on This Phone)</h3>
+      <div id="lockerList" class="hint">No saved swings yet — analyze a clip above to save your Swing #1 → #2 timeline!</div>
+    </div>
+  </section>
+
+  <!-- TAB 2: SUPER-BASIC TRICKY LIES -->
+  <section id="tab-lies" class="tab-panel">
+    <div class="card">
+      <h2 class="section-title">⛰️ Simple Tricky Lies (Zero Overthinking)</h2>
+      <p class="hint">Tap the lie you're standing on right now — just <strong>3 dead-simple rules</strong> (Set Up, Aim/Club, Swing Feel) so any beginner can play it cleanly!</p>
+      <div id="lieGrid" class="lie-grid"></div>
+      <div id="lieDetail" class="lie-card-detail"></div>
+    </div>
+  </section>
+
+  <!-- TAB 3: PRACTICE VS. SCORE TRACKER (THE PATH TO SINGLE FIGURES!) -->
+  <section id="tab-practice" class="tab-panel">
+    <div class="card">
+      <h2 class="section-title">📊 Practice vs. Non-Practice Score Proof</h2>
+      <p class="hint">The honest truth of golf: <strong>if you want single figures, you have to practice!</strong> Track your practiced weeks vs. cold rounds side-by-side and watch the strokes drop.</p>
+
+      <div class="compare-grid">
+        <div class="stat-box good">
+          <div class="stat-lbl">✅ Practiced Weeks Avg</div>
+          <div id="avgPracticed" class="stat-num">--</div>
+          <div id="cntPracticed" class="stat-sub">0 rounds logged</div>
+        </div>
+        <div class="stat-box cold">
+          <div class="stat-lbl">❄️ No-Practice Cold Avg</div>
+          <div id="avgCold" class="stat-num">--</div>
+          <div id="cntCold" class="stat-sub">0 rounds logged</div>
+        </div>
+      </div>
+
+      <div id="strokesBanner" class="reality-banner"></div>
+
+      <div class="grid-3">
+        <div class="field">
+          <label for="roundScore">Round Score</label>
+          <input id="roundScore" type="number" min="55" max="150" value="84" />
+        </div>
+        <div class="field">
+          <label for="roundHoles">Holes</label>
+          <select id="roundHoles">
+            <option value="18">18 Holes</option>
+            <option value="9">9 Holes (×2 eq.)</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="roundPracticed">Did You Practice This Week?</label>
+          <select id="roundPracticed">
+            <option value="yes">✅ Yes — Practiced This Week</option>
+            <option value="no">❄️ No — Cold / No Practice</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="field">
+          <label for="roundPracMin">Practice Minutes That Week</label>
+          <input id="roundPracMin" type="number" min="0" max="600" value="45" />
+        </div>
+        <div class="field">
+          <label for="roundNote">Quick Note</label>
+          <input id="roundNote" type="text" placeholder="e.g., 20m putting + 25m 7-iron" />
+        </div>
+      </div>
+
+      <div class="btn-row">
+        <button id="btnAddRound" class="btn btn-primary" type="button">+ Log Round</button>
+        <button id="btnClearDemo" class="btn btn-danger" type="button">Clear Demo / Reset Log</button>
+      </div>
+
+      <div id="roundHistory" class="hint"></div>
+    </div>
+
+    <div class="card">
+      <h3 class="section-title">🏆 Practice-to-Handicap Reality Check</h3>
+      <div id="realityTiers" style="display:flex;flex-direction:column;gap:8px;"></div>
+    </div>
+  </section>
+
+  <!-- TAB 4: CHIPPING & PUTTING -->
+  <section id="tab-short" class="tab-panel">
+    <div class="card">
+      <h2 class="section-title">⛳ Chipping &amp; Putting (Fastest Way to Single Figures)</h2>
+      <p class="hint">Half of all golf shots happen inside 50 metres. Master these 4 plain-English drills and watch 6+ strokes vanish.</p>
+      <div id="shortGameList" style="display:flex;flex-direction:column;gap:10px;"></div>
+    </div>
+  </section>
+
+  <!-- TAB 5: MIND COACH (BOX BREATHING) -->
+  <section id="tab-mind" class="tab-panel">
+    <div class="card">
+      <h2 class="section-title">🧠 First-Tee Mind Coach (4-4-4-4 Box Breathing)</h2>
+      <p class="hint">Calm first-tee nerves or reset after a blow-up hole in 30 seconds.</p>
+      <div class="breath-box">
+        <div id="breathRing" class="breath-ring">
+          <span id="breathPhase">READY</span>
+          <small id="breathCount" style="font-size:13px;color:#fde68a;">4-4-4-4</small>
+        </div>
+        <button id="btnBreath" class="btn btn-primary" type="button">▶ Start Box Breathing</button>
+      </div>
+      <div class="rule-pill">
+        <strong>Active Level Pre-Shot Cue</strong>
+        <span id="mindLevelCue"></span>
+      </div>
+    </div>
+  </section>
+</div>
+
+<nav class="bottom-nav">
+  <button class="nav-btn active" data-tab="tab-swing" type="button"><span class="ico">🎯</span>Swing</button>
+  <button class="nav-btn" data-tab="tab-lies" type="button"><span class="ico">⛰️</span>Tricky Lies</button>
+  <button class="nav-btn" data-tab="tab-practice" type="button"><span class="ico">📊</span>Practice</button>
+  <button class="nav-btn" data-tab="tab-short" type="button"><span class="ico">⛳</span>Short Game</button>
+  <button class="nav-btn" data-tab="tab-mind" type="button"><span class="ico">🧠</span>Mind</button>
+</nav>
+
+<div id="settingsModal" class="modal-backdrop">
+  <div class="modal-box">
+    <h3 class="section-title">⚙️ Swing Lab Settings</h3>
+    <p class="hint">Works 100% offline with built-in Plain-English Golf Coach. Paste your Gemini API key below (saved only on this phone) to unlock live AI Video Vision analysis!</p>
+    <div class="field">
+      <label for="geminiKeyIn">Optional Gemini API Key</label>
+      <input id="geminiKeyIn" type="password" placeholder="AIza..." />
+    </div>
+    <div class="btn-row" style="justify-content:flex-end;">
+      <button id="btnSaveKey" class="btn btn-primary" type="button">Save</button>
+      <button id="btnCloseSettings" class="btn" type="button">Close</button>
+    </div>
+  </div>
+</div>
+
+<script type="module" src="src/app.js"></script>
+</body>
+</html>

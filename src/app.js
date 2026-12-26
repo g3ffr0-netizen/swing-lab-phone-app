@@ -1,0 +1,301 @@
+import {
+  SKILL_LEVELS,
+  SIMPLE_TRICKY_LIES,
+  SHORT_GAME_DRILLS,
+  PRACTICE_REALITY_TIERS,
+} from "./golf-data.js";
+import {
+  loadTrackerData,
+  saveTrackerData,
+  computePracticeVsColdStats,
+} from "./practice-tracker.js";
+import {
+  loadSavedSwings,
+  saveSwingToLocker,
+  extractFourPhaseFrames,
+  analyzeSwingPlainEnglish,
+} from "./swing-coach.js";
+
+let activeLevelIdx = 0;
+let activeLieId = SIMPLE_TRICKY_LIES[0].id;
+let tracker = loadTrackerData();
+let breathTimer = null;
+
+// Render Skill Level Strip
+const levelStrip = document.getElementById("levelStrip");
+const activeLevelSub = document.getElementById("activeLevelSub");
+const mindLevelCue = document.getElementById("mindLevelCue");
+
+function renderLevels() {
+  levelStrip.innerHTML = "";
+  SKILL_LEVELS.forEach((lvl, idx) => {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.className = `lvl-btn${idx === activeLevelIdx ? " active" : ""}`;
+    b.textContent = lvl.short;
+    b.addEventListener("click", () => {
+      activeLevelIdx = idx;
+      renderLevels();
+    });
+    levelStrip.appendChild(b);
+  });
+  const cur = SKILL_LEVELS[activeLevelIdx];
+  activeLevelSub.textContent = `${cur.name} · Target: ${cur.practiceGoalMin} min/wk focused practice`;
+  mindLevelCue.textContent = cur.cue;
+}
+
+// Bottom Nav
+document.querySelectorAll(".nav-btn").forEach((btn) => {
+  btn.addEventListener("click", () => {
+    document.querySelectorAll(".nav-btn").forEach((x) => x.classList.remove("active"));
+    document.querySelectorAll(".tab-panel").forEach((p) => p.classList.remove("active"));
+    btn.classList.add("active");
+    document.getElementById(btn.dataset.tab).classList.add("active");
+  });
+});
+
+// Super-Basic Tricky Lies
+const lieGrid = document.getElementById("lieGrid");
+const lieDetail = document.getElementById("lieDetail");
+
+function renderTrickyLies() {
+  lieGrid.innerHTML = "";
+  SIMPLE_TRICKY_LIES.forEach((lie) => {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.className = `lie-btn${lie.id === activeLieId ? " active" : ""}`;
+    b.innerHTML = `<span>${lie.emoji} ${lie.title}</span><small style="color:#a7f3d0;font-weight:600;">${lie.subtitle}</small>`;
+    b.addEventListener("click", () => {
+      activeLieId = lie.id;
+      renderTrickyLies();
+    });
+    lieGrid.appendChild(b);
+  });
+
+  const cur = SIMPLE_TRICKY_LIES.find((l) => l.id === activeLieId) || SIMPLE_TRICKY_LIES[0];
+  lieDetail.innerHTML = `
+    <div style="font-size:17px;font-weight:900;color:#fde68a;">${cur.emoji} ${cur.title} — ${cur.subtitle}</div>
+    <div class="rule-pill"><strong>1. Set Up</strong>${cur.setup}</div>
+    <div class="rule-pill"><strong>2. Aim &amp; Club</strong>${cur.aim}</div>
+    <div class="rule-pill"><strong>3. Swing Feel</strong>${cur.feel}</div>
+  `;
+}
+
+// Practice vs. Non-Practice Score Proof
+const avgPracticed = document.getElementById("avgPracticed");
+const cntPracticed = document.getElementById("cntPracticed");
+const avgCold = document.getElementById("avgCold");
+const cntCold = document.getElementById("cntCold");
+const strokesBanner = document.getElementById("strokesBanner");
+const roundHistory = document.getElementById("roundHistory");
+
+function renderPracticeTracker() {
+  const stats = computePracticeVsColdStats(tracker.rounds);
+  avgPracticed.textContent = stats.avgPracticed !== null ? String(stats.avgPracticed) : "--";
+  cntPracticed.textContent = `${stats.practicedCount} round${stats.practicedCount === 1 ? "" : "s"}`;
+  avgCold.textContent = stats.avgCold !== null ? String(stats.avgCold) : "--";
+  cntCold.textContent = `${stats.coldCount} round${stats.coldCount === 1 ? "" : "s"}`;
+
+  if (stats.strokesSaved !== null) {
+    if (stats.strokesSaved > 0) {
+      strokesBanner.innerHTML = `🔥 <strong>Practice Proof:</strong> You score <strong>${stats.strokesSaved} strokes BETTER</strong> on weeks you practice (${stats.avgPracticed} vs. ${stats.avgCold})! Consistent weekly practice is literally the bridge to single figures.`;
+    } else {
+      strokesBanner.innerHTML = `📊 Keep logging both practiced weeks and cold rounds — 2–3 short focused sessions a week (especially chipping & putting) will pull your average steadily down!`;
+    }
+  } else {
+    strokesBanner.innerHTML = `📊 Log at least <strong>1 Practiced Round</strong> and <strong>1 Cold (No-Practice) Round</strong> below to unlock your personal side-by-side Strokes Saved comparison!`;
+  }
+
+  if (!tracker.rounds.length) {
+    roundHistory.textContent = "No rounds logged yet — add your latest round above!";
+  } else {
+    roundHistory.innerHTML = tracker.rounds
+      .slice(0, 10)
+      .map(
+        (r) =>
+          `<div style="padding:7px 0;border-bottom:1px solid #1d3f32;">` +
+          `<strong>${r.practiced ? "✅ Practiced" : "❄️ No Practice"}</strong> · ` +
+          `<strong>${r.score}</strong> (${r.holes}h${r.practiced ? `, ${r.practiceMin}m practice` : ""}) ` +
+          `<span style="color:#a7f3d0;">— ${r.note || r.date}</span></div>`
+      )
+      .join("");
+  }
+}
+
+document.getElementById("btnAddRound").addEventListener("click", () => {
+  const score = Number(document.getElementById("roundScore").value);
+  const holes = Number(document.getElementById("roundHoles").value);
+  const practiced = document.getElementById("roundPracticed").value === "yes";
+  const practiceMin = practiced ? Number(document.getElementById("roundPracMin").value || 0) : 0;
+  const note = document.getElementById("roundNote").value.trim();
+  if (!score || score < 30 || score > 160) return;
+
+  tracker.rounds.unshift({
+    id: "r_" + Date.now(),
+    date: new Date().toLocaleDateString(),
+    score,
+    holes,
+    practiced,
+    practiceMin,
+    note,
+  });
+  saveTrackerData(tracker);
+  document.getElementById("roundNote").value = "";
+  renderPracticeTracker();
+});
+
+document.getElementById("btnClearDemo").addEventListener("click", () => {
+  tracker = { sessions: [], rounds: [] };
+  saveTrackerData(tracker);
+  renderPracticeTracker();
+});
+
+// Reality Tiers & Short Game
+const realityTiers = document.getElementById("realityTiers");
+PRACTICE_REALITY_TIERS.forEach((t) => {
+  const div = document.createElement("div");
+  div.className = "rule-pill";
+  div.innerHTML = `<strong>${t.tier} → ${t.typical}</strong>${t.why}`;
+  realityTiers.appendChild(div);
+});
+
+const shortGameList = document.getElementById("shortGameList");
+SHORT_GAME_DRILLS.forEach((d) => {
+  const div = document.createElement("div");
+  div.className = "rule-pill";
+  div.innerHTML = `<strong>${d.title}</strong><div style="font-size:12px;color:#a7f3d0;margin-bottom:4px;">${d.when}</div>` +
+    d.steps.map((s, i) => `<div>${i + 1}. ${s}</div>`).join("");
+  shortGameList.appendChild(div);
+});
+
+// 5-Second Video Swing Coach + Saved Swings Locker
+const videoInput = document.getElementById("videoInput");
+const phaseStrip = document.getElementById("phaseStrip");
+const fixCard = document.getElementById("fixCard");
+const swingStatus = document.getElementById("swingStatus");
+const lockerList = document.getElementById("lockerList");
+
+function renderLocker() {
+  const list = loadSavedSwings();
+  if (!list.length) {
+    lockerList.textContent = "No saved swings yet — film a 5s clip or tap Instant Fix above!";
+    return;
+  }
+  lockerList.innerHTML = list
+    .slice(0, 6)
+    .map(
+      (s) =>
+        `<div style="padding:8px 0;border-bottom:1px solid #1d3f32;">` +
+        `<strong>${s.club} · ${s.miss}</strong> <small style="color:#fde68a;">(${s.date})</small>` +
+        `<div style="font-size:12px;margin-top:3px;white-space:pre-line;">${s.summary}</div></div>`
+    )
+    .join("");
+}
+
+async function runSwingAnalysis(frames = []) {
+  const club = document.getElementById("clubSel").value;
+  const miss = document.getElementById("missSel").value;
+  const notes = document.getElementById("swingNotes").value.trim();
+  const levelName = SKILL_LEVELS[activeLevelIdx].name;
+  const apiKey = localStorage.getItem("swinglab_gemini_key") || "";
+
+  swingStatus.textContent = apiKey && frames.length ? "Analyzing 4 swing phases with Gemini Vision..." : "Building Plain-English Fix...";
+  try {
+    const res = await analyzeSwingPlainEnglish({ club, miss, levelName, notes, frames, apiKey });
+    fixCard.style.display = "flex";
+    fixCard.innerHTML = `<div style="font-size:11px;font-weight:800;color:#6ee7b7;">${res.mode}</div>` +
+      `<div style="white-space:pre-line;font-size:14px;line-height:1.55;">${res.text.replace(/\*\*(.*?)\*\*/g, "<strong>$1</strong>")}</div>`;
+    saveSwingToLocker({
+      date: new Date().toLocaleDateString(),
+      club,
+      miss,
+      summary: res.text.replace(/\*\*/g, ""),
+    });
+    renderLocker();
+    swingStatus.textContent = "✅ Saved to your offline Swings Locker! Hit 5 balls, then film Swing #2!";
+  } catch (err) {
+    swingStatus.textContent = "Coach error: " + err.message;
+  }
+}
+
+videoInput.addEventListener("change", async () => {
+  const file = videoInput.files?.[0];
+  if (!file) return;
+  swingStatus.textContent = "Extracting Setup → Top → Impact → Finish frames on-device...";
+  try {
+    const frames = await extractFourPhaseFrames(file);
+    phaseStrip.style.display = "grid";
+    phaseStrip.innerHTML = frames
+      .map((f) => `<div class="phase-item"><img src="${f.dataUrl}" alt="${f.label}" /><span>${f.label}</span></div>`)
+      .join("");
+    await runSwingAnalysis(frames);
+  } catch (err) {
+    swingStatus.textContent = err.message;
+  }
+});
+
+document.getElementById("btnQuickFix").addEventListener("click", () => runSwingAnalysis([]));
+
+// Box Breathing Mind Coach
+const breathRing = document.getElementById("breathRing");
+const breathPhase = document.getElementById("breathPhase");
+const breathCount = document.getElementById("breathCount");
+const btnBreath = document.getElementById("btnBreath");
+
+btnBreath.addEventListener("click", () => {
+  if (breathTimer) {
+    clearInterval(breathTimer);
+    breathTimer = null;
+    breathPhase.textContent = "READY";
+    breathCount.textContent = "4-4-4-4";
+    breathRing.style.transform = "scale(1)";
+    btnBreath.textContent = "▶ Start Box Breathing";
+    return;
+  }
+  const steps = [
+    { label: "BREATHE IN", scale: 1.18 },
+    { label: "HOLD", scale: 1.18 },
+    { label: "BREATHE OUT", scale: 0.9 },
+    { label: "HOLD", scale: 0.9 },
+  ];
+  let idx = 0;
+  let sec = 4;
+  btnBreath.textContent = "■ Stop Breathing";
+  const tick = () => {
+    const st = steps[idx];
+    breathPhase.textContent = st.label;
+    breathCount.textContent = String(sec);
+    breathRing.style.transform = `scale(${st.scale})`;
+    sec--;
+    if (sec < 1) {
+      sec = 4;
+      idx = (idx + 1) % steps.length;
+    }
+  };
+  tick();
+  breathTimer = setInterval(tick, 1000);
+});
+
+// Settings Modal
+const settingsModal = document.getElementById("settingsModal");
+const geminiKeyIn = document.getElementById("geminiKeyIn");
+document.getElementById("btnOpenSettings").addEventListener("click", () => {
+  geminiKeyIn.value = localStorage.getItem("swinglab_gemini_key") || "";
+  settingsModal.classList.add("open");
+});
+document.getElementById("btnCloseSettings").addEventListener("click", () => settingsModal.classList.remove("open"));
+document.getElementById("btnSaveKey").addEventListener("click", () => {
+  localStorage.setItem("swinglab_gemini_key", geminiKeyIn.value.trim());
+  settingsModal.classList.remove("open");
+  swingStatus.textContent = "Gemini AI Vision key saved on this phone!";
+});
+
+// Boot
+renderLevels();
+renderTrickyLies();
+renderPracticeTracker();
+renderLocker();
+
+if ("serviceWorker" in navigator) {
+  navigator.serviceWorker.register("./sw.js").catch(() => {});
+}
