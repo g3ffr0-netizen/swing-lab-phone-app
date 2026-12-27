@@ -168,17 +168,27 @@ SHORT_GAME_DRILLS.forEach((d) => {
   shortGameList.appendChild(div);
 });
 
-// 5-Second Video Swing Coach + Saved Swings Locker
-const videoInput = document.getElementById("videoInput");
+// Video Swing Coach (Library Upload + Live Camera + On-Device Swing Trimmer) + Saved Swings Locker
+const videoLibraryInput = document.getElementById("videoLibraryInput");
+const videoCameraInput = document.getElementById("videoCameraInput");
+const trimBox = document.getElementById("trimBox");
+const previewVideo = document.getElementById("previewVideo");
+const trimStart = document.getElementById("trimStart");
+const trimEnd = document.getElementById("trimEnd");
+const trimStartVal = document.getElementById("trimStartVal");
+const trimEndVal = document.getElementById("trimEndVal");
 const phaseStrip = document.getElementById("phaseStrip");
 const fixCard = document.getElementById("fixCard");
 const swingStatus = document.getElementById("swingStatus");
 const lockerList = document.getElementById("lockerList");
 
+let activeVideoFile = null;
+let activeVideoUrl = "";
+
 function renderLocker() {
   const list = loadSavedSwings();
   if (!list.length) {
-    lockerList.textContent = "No saved swings yet — film a 5s clip or tap Instant Fix above!";
+    lockerList.textContent = "No saved swings yet — upload a clip or tap Instant Fix above!";
     return;
   }
   lockerList.innerHTML = list
@@ -212,18 +222,59 @@ async function runSwingAnalysis(frames = []) {
       summary: res.text.replace(/\*\*/g, ""),
     });
     renderLocker();
-    swingStatus.textContent = "✅ Saved to your offline Swings Locker! Hit 5 balls, then film Swing #2!";
+    swingStatus.textContent = "✅ Saved to your offline Swings Locker! Hit 5 balls, then upload Swing #2!";
   } catch (err) {
     swingStatus.textContent = "Coach error: " + err.message;
   }
 }
 
-videoInput.addEventListener("change", async () => {
-  const file = videoInput.files?.[0];
+function loadVideoForTrimming(file) {
   if (!file) return;
-  swingStatus.textContent = "Extracting Setup → Top → Impact → Finish frames on-device...";
+  activeVideoFile = file;
+  if (activeVideoUrl) URL.revokeObjectURL(activeVideoUrl);
+  activeVideoUrl = URL.createObjectURL(file);
+  previewVideo.src = activeVideoUrl;
+  trimBox.style.display = "flex";
+  swingStatus.textContent = "Video loaded! Slide Start & End to frame your actual swing, then tap Analyze.";
+
+  previewVideo.onloadedmetadata = () => {
+    const dur = Math.max(1.0, previewVideo.duration || 5.0);
+    trimStart.max = dur.toFixed(1);
+    trimEnd.max = dur.toFixed(1);
+    trimStart.value = "0";
+    trimEnd.value = dur.toFixed(1);
+    trimStartVal.textContent = "0.0s";
+    trimEndVal.textContent = `${dur.toFixed(1)}s`;
+  };
+}
+
+trimStart.addEventListener("input", () => {
+  const s = Number(trimStart.value);
+  if (s >= Number(trimEnd.value) - 0.3) {
+    trimEnd.value = Math.min(Number(trimEnd.max), s + 0.5).toFixed(1);
+    trimEndVal.textContent = `${Number(trimEnd.value).toFixed(1)}s`;
+  }
+  trimStartVal.textContent = `${s.toFixed(1)}s`;
+  previewVideo.currentTime = s;
+});
+
+trimEnd.addEventListener("input", () => {
+  const e = Number(trimEnd.value);
+  if (e <= Number(trimStart.value) + 0.3) {
+    trimStart.value = Math.max(0, e - 0.5).toFixed(1);
+    trimStartVal.textContent = `${Number(trimStart.value).toFixed(1)}s`;
+  }
+  trimEndVal.textContent = `${e.toFixed(1)}s`;
+  previewVideo.currentTime = e;
+});
+
+document.getElementById("btnAnalyzeTrim").addEventListener("click", async () => {
+  if (!activeVideoFile) return;
+  const s0 = Number(trimStart.value);
+  const s1 = Number(trimEnd.value);
+  swingStatus.textContent = `Extracting Setup → Top → Impact → Finish (${s0.toFixed(1)}s–${s1.toFixed(1)}s)...`;
   try {
-    const frames = await extractFourPhaseFrames(file);
+    const frames = await extractFourPhaseFrames(activeVideoFile, s0, s1);
     phaseStrip.style.display = "grid";
     phaseStrip.innerHTML = frames
       .map((f) => `<div class="phase-item"><img src="${f.dataUrl}" alt="${f.label}" /><span>${f.label}</span></div>`)
@@ -234,6 +285,8 @@ videoInput.addEventListener("change", async () => {
   }
 });
 
+videoLibraryInput.addEventListener("change", () => loadVideoForTrimming(videoLibraryInput.files?.[0]));
+videoCameraInput.addEventListener("change", () => loadVideoForTrimming(videoCameraInput.files?.[0]));
 document.getElementById("btnQuickFix").addEventListener("click", () => runSwingAnalysis([]));
 
 // Box Breathing Mind Coach

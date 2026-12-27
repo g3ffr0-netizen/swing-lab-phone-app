@@ -24,7 +24,7 @@ export function saveSwingToLocker(entry) {
   return trimmed;
 }
 
-export async function extractFourPhaseFrames(videoFile) {
+export async function extractFourPhaseFrames(videoFile, startSec = null, endSec = null) {
   const url = URL.createObjectURL(videoFile);
   try {
     const video = document.createElement("video");
@@ -36,11 +36,14 @@ export async function extractFourPhaseFrames(videoFile) {
       video.onerror = () => reject(new Error("Could not read video file on this device."));
     });
     const dur = Math.max(0.4, video.duration || 3.0);
+    const s0 = startSec !== null ? Math.max(0, Math.min(dur - 0.3, Number(startSec))) : 0;
+    const s1 = endSec !== null ? Math.max(s0 + 0.3, Math.min(dur, Number(endSec))) : dur;
+    const span = Math.max(0.3, s1 - s0);
     const marks = [
-      { label: "1. Setup", t: dur * 0.12 },
-      { label: "2. Top", t: dur * 0.42 },
-      { label: "3. Impact", t: dur * 0.62 },
-      { label: "4. Finish", t: dur * 0.86 },
+      { label: "1. Setup", t: s0 + span * 0.10 },
+      { label: "2. Top", t: s0 + span * 0.40 },
+      { label: "3. Impact", t: s0 + span * 0.62 },
+      { label: "4. Finish", t: s0 + span * 0.88 },
     ];
     const canvas = document.createElement("canvas");
     const w = 180;

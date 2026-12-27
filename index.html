@@ -28,8 +28,8 @@
   <!-- TAB 1: FULL SWING (5-SECOND VIDEO COACH) -->
   <section id="tab-swing" class="tab-panel active">
     <div class="card">
-      <h2 class="section-title">🎯 5-Second Swing #1 → #2 Coach</h2>
-      <p class="hint">Film one 5-second clip, get <strong>1 Plain-English Fix + 1 Finish Feel</strong>, hit 5 balls, then film Swing #2 to prove it worked!</p>
+      <h2 class="section-title">🎯 Swing #1 → #2 Video Coach</h2>
+      <p class="hint">Upload <strong>any length video</strong> from your library (or film live), slide the trim bars to your actual swing, and get <strong>1 Plain-English Fix + 1 Finish Feel</strong>!</p>
 
       <div class="grid-2">
         <div class="field">
@@ -61,10 +61,31 @@
 
       <div class="btn-row">
         <label class="btn btn-primary" style="display:inline-flex;align-items:center;cursor:pointer;">
-          📹 Film / Pick 5s Swing Clip
-          <input id="videoInput" type="file" accept="video/*" capture="environment" style="display:none;" />
+          📁 Upload From Library
+          <input id="videoLibraryInput" type="file" accept="video/*" style="display:none;" />
         </label>
-        <button id="btnQuickFix" class="btn btn-gold" type="button">⚡ Instant Plain-English Fix (No Video)</button>
+        <label class="btn" style="display:inline-flex;align-items:center;cursor:pointer;">
+          📹 Film Live Now
+          <input id="videoCameraInput" type="file" accept="video/*" capture="environment" style="display:none;" />
+        </label>
+        <button id="btnQuickFix" class="btn btn-gold" type="button">⚡ Instant Fix (No Video)</button>
+      </div>
+
+      <!-- ON-DEVICE VIDEO PREVIEW & SWING WINDOW TRIMMER -->
+      <div id="trimBox" style="display:none;background:#05140e;border:1.5px solid #34d399;border-radius:12px;padding:12px;flex-direction:column;gap:10px;">
+        <div style="font-size:13px;font-weight:800;color:#fde68a;">✂️ Trim to Your Actual Swing (Any Video Length Works!)</div>
+        <video id="previewVideo" controls playsinline muted style="width:100%;max-height:260px;border-radius:10px;background:#000;"></video>
+        <div class="grid-2">
+          <div class="field">
+            <label for="trimStart">Swing Start: <strong id="trimStartVal">0.0s</strong></label>
+            <input id="trimStart" type="range" min="0" max="10" step="0.1" value="0" />
+          </div>
+          <div class="field">
+            <label for="trimEnd">Swing End: <strong id="trimEndVal">3.0s</strong></label>
+            <input id="trimEnd" type="range" min="0.5" max="10" step="0.1" value="3" />
+          </div>
+        </div>
+        <button id="btnAnalyzeTrim" class="btn btn-primary" type="button">🎯 Analyze Trimmed Swing (Setup → Top → Impact → Finish)</button>
       </div>
 
       <div id="phaseStrip" class="phase-strip" style="display:none;"></div>

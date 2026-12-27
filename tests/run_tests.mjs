@@ -42,8 +42,10 @@ const review = await analyzeSwingPlainEnglish({ club: "7-Iron", miss: "Slice / P
 assert.ok(review.text.includes("Plain-English Fix"));
 assert.ok(review.text.includes("Finish Feel"));
 
-// 5. Offline PWA check (zero external CDNs in index.html)
+// 5. Offline PWA & Video Library + Trimmer check (zero external CDNs in index.html)
 const html = fs.readFileSync(path.join(root, "index.html"), "utf8");
 assert.ok(!/https?:\/\//i.test(html), "index.html must have zero external CDNs");
+assert.ok(html.includes('id="videoLibraryInput" type="file" accept="video/*"'), "Library upload must NOT force capture=environment");
+assert.ok(html.includes('id="trimStart"') && html.includes('id="trimEnd"'), "Expected on-device video swing trimmer");
 
 console.log("ALL SWING LAB PHONE APP TESTS PASSED! (Zero personal/Mangrove refs, 6 Simple Lies, Practice vs Cold Proof, Offline PWA)");
