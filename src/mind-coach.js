@@ -46,6 +46,7 @@ export const ROUTINE_BOXES = [
 export const ROUTINE_OPTIONS = {
   think: [
     "Pick smallest target + 1 smooth practice swing",
+    "1 slow 4-4-4-4 Box Breath behind the ball + pick target",
     "Check wind & safe miss + commit 100% to club",
     "Picture the exact ball flight curve behind the ball",
     "Deep breath behind ball + choose smart conservative play",
@@ -58,6 +59,7 @@ export const ROUTINE_OPTIONS = {
   ],
   memory: [
     "Club clicks in bag = shot is erased (10-second rule)",
+    "1 slow Box Breath + club in bag = fresh slate",
     "Unvelcro glove + 1 slow exhale to reset",
     "Accept the result calmly + smile before walking on",
     "Rate my commitment (not the score) & move on",
