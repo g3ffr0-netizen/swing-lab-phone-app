@@ -314,7 +314,7 @@ export function computeByronPose(t, missType = "Slice / Push Right", variant = "
   const p2d = {
     leftHip: P.hipL, rightHip: P.hipR, leftKnee: P.kneeL, rightKnee: P.kneeR,
     leftAnkle: P.ankleL, rightAnkle: P.ankleR, leftShoulder: P.shoulderL, rightShoulder: P.shoulderR,
-    leftElbow: P.elbowL, rightElbow: P.elbowR, neck: P.neck, head: P.head, pelvis: P.pelvis,
+    leftElbow: P.elbowL, rightElbow: P.elbowR, neck: P.neck, head: P.head, pelvis: P.pelvis, mid: P.mid,
     hands: P.hands, club: P.clubHead, ball: P.ball,
   };
   const midSh = { x: (P.shoulderL.x + P.shoulderR.x) / 2, y: (P.shoulderL.y + P.shoulderR.y) / 2 };

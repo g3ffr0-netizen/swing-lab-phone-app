@@ -6,7 +6,7 @@ import { fileURLToPath } from "node:url";
 import { SKILL_LEVELS, SIMPLE_TRICKY_LIES, SHORT_GAME_DRILLS, PRACTICE_REALITY_TIERS } from "../src/golf-data.js";
 import { computePracticeVsColdStats } from "../src/practice-tracker.js";
 import { analyzeSwingPlainEnglish } from "../src/swing-coach.js";
-import { BYRON_FAULTS, computeByronPose, getSwingPhaseLabel } from "../src/iron-byron.js";
+import { BYRON_FAULTS, computeByronPose, getSwingPhaseLabel, IronByronSim } from "../src/iron-byron.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const root = path.resolve(__dirname, "..");
@@ -52,7 +52,7 @@ assert.ok(html.includes('id="byronCanvas"'), "Expected AI Iron Byron simulator c
 assert.ok(html.includes('id="domHandSel"') && html.includes('id="domEyeSel"'), "Expected Dominant Hand & Eye biomechanics selectors");
 assert.ok(html.includes('id="byronCamSel"') && html.includes('id="byronLookSel"') && html.includes('width="720"'), "Expected 3D Byron camera/look controls and Retina 720 canvas");
 const swSrc = fs.readFileSync(path.join(root, "sw.js"), "utf8");
-assert.ok(swSrc.includes("swing-lab-v6"), "Expected sw.js cache bumped to swing-lab-v6");
+assert.ok(swSrc.includes("swing-lab-v7"), "Expected sw.js cache bumped to swing-lab-v7");
 
 // 6. Validate AI Iron Byron 3D kinematics (Perfect vs Fault vs Exaggerate + both cameras + both clubs)
 assert.equal(Object.keys(BYRON_FAULTS).length, 4);
@@ -70,6 +70,30 @@ for (const cam of ["face_on", "dtl"]) {
       assert.ok(p.p2d.leftElbow && p.p2d.rightElbow && p.p2d.leftKnee && p.p2d.rightKnee && p.p2d.leftShoulder && p.p2d.rightShoulder);
       assert.ok(Number.isFinite(p.metrics.xFactorDeg));
       assert.ok(p.head.y < p.shoulder.y && p.shoulder.y < p.hip.y && p.hip.y < p.groundY, `Anatomy ordering failed at t=${t}, cam=${cam}, club=${club}`);
+    }
+  }
+}
+
+// 7. Validate IronByronSim.draw() executes cleanly with zero runtime errors across all modes/looks/cameras
+const noopGrad = () => ({ addColorStop() {} });
+const mockCtx = {
+  clearRect() {}, fillRect() {}, strokeRect() {}, beginPath() {}, closePath() {},
+  moveTo() {}, lineTo() {}, arc() {}, ellipse() {}, quadraticCurveTo() {}, roundRect() {}, rect() {},
+  fill() {}, stroke() {}, save() {}, restore() {}, translate() {}, scale() {}, drawImage() {}, fillText() {},
+  createLinearGradient: noopGrad, createRadialGradient: noopGrad,
+};
+globalThis.document = { createElement: () => ({ width: 720, height: 480, getContext: () => mockCtx }) };
+const sim = new IronByronSim({ width: 720, height: 480, getContext: () => mockCtx });
+for (const mode of ["compare", "exaggerate", "perfect"]) {
+  for (const look of ["pro", "cyber"]) {
+    for (const camera of ["face_on", "dtl"]) {
+      for (const clubType of ["7-Iron", "Driver"]) {
+        sim.mode = mode; sim.look = look; sim.camera = camera; sim.clubType = clubType;
+        for (const t of [0.0, 0.38, 0.58, 0.66, 0.72, 0.94]) {
+          sim.t = t;
+          sim.draw();
+        }
+      }
     }
   }
 }
