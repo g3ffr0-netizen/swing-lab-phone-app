@@ -272,8 +272,17 @@ export class IronByronSim {
     ctx.lineTo(w - 16, 212);
     ctx.stroke();
 
-    // Golf Ball (launches after impact t > 0.66!)
+    // Golden "Look 1 Inch in Front of Ball" Iron Compression Target Dot!
     const ballPos = computeByronPose(0, this.missType, "perfect");
+    ctx.fillStyle = "#fbbf24";
+    ctx.beginPath();
+    ctx.arc(ballPos.ballX - 13, 211, 3.2, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.font = "bold 9px system-ui, sans-serif";
+    ctx.fillStyle = "#fde68a";
+    ctx.fillText("👁️ 1\" front", ballPos.ballX - 42, 228);
+
+    // Golf Ball (launches after impact t > 0.66!)
     const launched = this.t > 0.66 ? (this.t - 0.66) / 0.34 : 0;
     const bx = ballPos.ballX - launched * 160;
     const by = ballPos.ballY - Math.sin(launched * Math.PI * 0.7) * 95;

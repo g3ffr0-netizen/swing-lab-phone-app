@@ -17,10 +17,52 @@ import {
 } from "./swing-coach.js";
 import { BYRON_FAULTS, IronByronSim } from "./iron-byron.js";
 
+const PROFILE_KEY = "swinglab_dom_profile_v1";
 let activeLevelIdx = 0;
 let activeLieId = SIMPLE_TRICKY_LIES[0].id;
 let tracker = loadTrackerData();
 let breathTimer = null;
+
+function loadDomProfile() {
+  try {
+    const raw = localStorage.getItem(PROFILE_KEY);
+    if (raw) return JSON.parse(raw);
+  } catch (_) {}
+  return { swingSide: "Right", domHand: "Left", domEye: "Left" };
+}
+
+let domProfile = loadDomProfile();
+const swingSideSel = document.getElementById("swingSideSel");
+const domHandSel = document.getElementById("domHandSel");
+const domEyeSel = document.getElementById("domEyeSel");
+const domProfileCue = document.getElementById("domProfileCue");
+
+function renderDomProfile() {
+  swingSideSel.value = domProfile.swingSide;
+  domHandSel.value = domProfile.domHand;
+  domEyeSel.value = domProfile.domEye;
+  const crossEye = domProfile.swingSide !== domProfile.domEye;
+  const leadHandDom = domProfile.swingSide !== domProfile.domHand;
+  const eyeTip = crossEye
+    ? `Cross-Dominant Front Eye (${domProfile.domEye} Eye / ${domProfile.swingSide} Swing — like Jack Nicklaus & Tiger!): Great view of the target! Allow a slight head swivel on the backswing and lock your eye <strong>1 inch (2.5 cm) IN FRONT of the ball on irons</strong> to compress ball-first.`
+    : `Same-Side Dominant Eye (${domProfile.domEye} Eye / ${domProfile.swingSide} Swing): Keep your head steady and focus <strong>1 inch (2.5 cm) IN FRONT of the ball on irons</strong> so your swing bottoms out cleanly ahead of the ball.`;
+  const handTip = leadHandDom
+    ? `Lead-Arm Power (${domProfile.domHand} Hand): Let your strong lead arm pull the handle through impact instead of pushing with your trail hand!`
+    : `Trail-Hand Dominant (${domProfile.domHand} Hand): Keep your trail grip light (4/10) so it doesn't overpower and flip the clubface shut.`;
+  domProfileCue.innerHTML = `<strong>👁️ Biomechanics Profile · ${domProfile.swingSide} Swing · ${domProfile.domHand} Hand · ${domProfile.domEye} Eye</strong>${eyeTip}<div style="margin-top:3px;color:#6ee7b7;">${handTip}</div>`;
+}
+
+[swingSideSel, domHandSel, domEyeSel].forEach((el) => {
+  el.addEventListener("change", () => {
+    domProfile = {
+      swingSide: swingSideSel.value,
+      domHand: domHandSel.value,
+      domEye: domEyeSel.value,
+    };
+    try { localStorage.setItem(PROFILE_KEY, JSON.stringify(domProfile)); } catch (_) {}
+    renderDomProfile();
+  });
+});
 
 // Render Skill Level Strip
 const levelStrip = document.getElementById("levelStrip");
@@ -209,10 +251,11 @@ async function runSwingAnalysis(frames = []) {
   const notes = document.getElementById("swingNotes").value.trim();
   const levelName = SKILL_LEVELS[activeLevelIdx].name;
   const apiKey = localStorage.getItem("swinglab_gemini_key") || "";
+  const profileStr = `${domProfile.swingSide} Swing, ${domProfile.domHand} Hand Dominant, ${domProfile.domEye} Eye Dominant`;
 
   swingStatus.textContent = apiKey && frames.length ? "Analyzing 4 swing phases with Gemini Vision..." : "Building Plain-English Fix...";
   try {
-    const res = await analyzeSwingPlainEnglish({ club, miss, levelName, notes, frames, apiKey });
+    const res = await analyzeSwingPlainEnglish({ club, miss, levelName, notes, profile: profileStr, frames, apiKey });
     fixCard.style.display = "flex";
     fixCard.innerHTML = `<div style="font-size:11px;font-weight:800;color:#6ee7b7;">${res.mode}</div>` +
       `<div style="white-space:pre-line;font-size:14px;line-height:1.55;">${res.text.replace(/\*\*(.*?)\*\*/g, "<strong>$1</strong>")}</div>`;
@@ -396,6 +439,7 @@ document.getElementById("btnSaveKey").addEventListener("click", () => {
 
 // Boot
 renderLevels();
+renderDomProfile();
 renderTrickyLies();
 renderPracticeTracker();
 renderLocker();

@@ -49,6 +49,7 @@ assert.ok(!/https?:\/\//i.test(html), "index.html must have zero external CDNs")
 assert.ok(html.includes('id="videoLibraryInput" type="file" accept="video/*"'), "Library upload must NOT force capture=environment");
 assert.ok(html.includes('id="trimStart"') && html.includes('id="trimEnd"'), "Expected on-device video swing trimmer");
 assert.ok(html.includes('id="byronCanvas"'), "Expected AI Iron Byron simulator canvas");
+assert.ok(html.includes('id="domHandSel"') && html.includes('id="domEyeSel"'), "Expected Dominant Hand & Eye biomechanics selectors");
 
 // 6. Validate AI Iron Byron kinematics (Perfect vs Fault vs Exaggerate differ cleanly at downswing!)
 assert.equal(Object.keys(BYRON_FAULTS).length, 4);

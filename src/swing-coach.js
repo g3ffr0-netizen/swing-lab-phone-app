@@ -67,13 +67,13 @@ export async function extractFourPhaseFrames(videoFile, startSec = null, endSec 
   }
 }
 
-export async function analyzeSwingPlainEnglish({ club, miss, levelName, notes = "", frames = [], apiKey = "" }) {
+export async function analyzeSwingPlainEnglish({ club, miss, levelName, notes = "", profile = "", frames = [], apiKey = "" }) {
   if (apiKey && apiKey.trim() && frames.length) {
     const parts = [
       {
         text:
           `You are a plain-English golf coach (zero textbook jargon). Analyze these 4 swing frames (Setup, Top, Impact, Finish) ` +
-          `for a ${levelName} golfer hitting a ${club} whose usual miss is "${miss}". Notes: "${notes}". ` +
+          `for a ${levelName} golfer (${profile || "Right Swing"}) hitting a ${club} whose usual miss is "${miss}". Notes: "${notes}". ` +
           `Reply in exactly 3 short bold lines:\n**1. Plain-English Fix:** ...\n**2. Finish Feel:** ...\n**3. Next 5-Ball Drill:** ...`,
       },
       ...frames.map((f) => ({

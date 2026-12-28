@@ -23,6 +23,32 @@
     </div>
 
     <div class="level-strip" id="levelStrip"></div>
+
+    <!-- 👁️ DOMINANT HAND & EYE BIOMECHANICS PROFILE -->
+    <div class="grid-3" style="margin-top:2px;">
+      <div class="field">
+        <label for="swingSideSel">Swing Side</label>
+        <select id="swingSideSel" style="padding:7px 8px;font-size:12px;">
+          <option value="Right">Right Swing</option>
+          <option value="Left">Left Swing</option>
+        </select>
+      </div>
+      <div class="field">
+        <label for="domHandSel">Dominant Hand</label>
+        <select id="domHandSel" style="padding:7px 8px;font-size:12px;">
+          <option value="Left">Left Hand</option>
+          <option value="Right" selected>Right Hand</option>
+        </select>
+      </div>
+      <div class="field">
+        <label for="domEyeSel">Dominant Eye</label>
+        <select id="domEyeSel" style="padding:7px 8px;font-size:12px;">
+          <option value="Left">Left Eye</option>
+          <option value="Right" selected>Right Eye</option>
+        </select>
+      </div>
+    </div>
+    <div id="domProfileCue" class="rule-pill" style="padding:8px 10px;font-size:12px;"></div>
   </header>
 
   <!-- TAB 1: FULL SWING (5-SECOND VIDEO COACH) -->
