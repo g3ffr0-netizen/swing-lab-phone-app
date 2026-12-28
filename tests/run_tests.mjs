@@ -7,13 +7,14 @@ import { SKILL_LEVELS, SIMPLE_TRICKY_LIES, SHORT_GAME_DRILLS, PRACTICE_REALITY_T
 import { computePracticeVsColdStats } from "../src/practice-tracker.js";
 import { analyzeSwingPlainEnglish } from "../src/swing-coach.js";
 import { BYRON_FAULTS, computeByronPose, getSwingPhaseLabel, IronByronSim } from "../src/iron-byron.js";
+import { MIND_COACH_BENEFITS, ROUTINE_BOXES, computeRoutineProofStats, formatRelPar } from "../src/mind-coach.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const root = path.resolve(__dirname, "..");
 
 // 1. Validate zero personal names ("rusty", "geoff") and zero "mangrove" references across entire app
 const forbidden = /\b(rusty|geoff|mangrove)\b/i;
-for (const rel of ["index.html", "README.md", "manifest.webmanifest", "src/golf-data.js", "src/practice-tracker.js", "src/swing-coach.js", "src/iron-byron.js", "src/app.js"]) {
+for (const rel of ["index.html", "README.md", "manifest.webmanifest", "src/golf-data.js", "src/practice-tracker.js", "src/swing-coach.js", "src/iron-byron.js", "src/mind-coach.js", "src/app.js"]) {
   const txt = fs.readFileSync(path.join(root, rel), "utf8");
   assert.equal(forbidden.test(txt), false, `Found personal/local reference in ${rel}`);
 }
@@ -53,7 +54,7 @@ assert.ok(html.includes('id="domHandSel"') && html.includes('id="domEyeSel"'), "
 assert.ok(html.includes('id="byronCamSel"') && html.includes('id="byronLookSel"') && html.includes('width="720"'), "Expected 3D AIron Brian camera/look controls and Retina 720 canvas");
 assert.ok(html.includes("AIron Brian") && !/Iron Byron/i.test(html), "Expected AIron Brian branding with zero Iron Byron trademark text in index.html");
 const swSrc = fs.readFileSync(path.join(root, "sw.js"), "utf8");
-assert.ok(swSrc.includes("swing-lab-v9"), "Expected sw.js cache bumped to swing-lab-v9");
+assert.ok(swSrc.includes("swing-lab-v10") && swSrc.includes("./src/mind-coach.js"), "Expected sw.js cache bumped to swing-lab-v10 with mind-coach.js");
 
 // 6. Validate AI Iron Byron 3D kinematics (Perfect vs Fault vs Exaggerate + both cameras + both clubs)
 assert.equal(Object.keys(BYRON_FAULTS).length, 4);
@@ -101,5 +102,24 @@ for (const mode of ["compare", "exaggerate", "perfect"]) {
     }
   }
 }
+
+// 8. Validate Mind Coach Guide & Hole-by-Hole Routine Proof math
+assert.equal(MIND_COACH_BENEFITS.length, 4);
+assert.equal(ROUTINE_BOXES.length, 3);
+const mStats = computeRoutineProofStats([
+  { hole: 1, usedRoutine: true, relPar: 0 },
+  { hole: 2, usedRoutine: true, relPar: 1 },   // used avg = +0.5, Par+ = 50%, Dbl+ = 0%
+  { hole: 3, usedRoutine: false, relPar: 2 },
+  { hole: 4, usedRoutine: false, relPar: 1 },  // skipped avg = +1.5, Par+ = 0%, Dbl+ = 50%
+]);
+assert.equal(mStats.usedAvgRelPar, 0.5);
+assert.equal(mStats.skippedAvgRelPar, 1.5);
+assert.equal(mStats.usedParOrBetterPct, 50);
+assert.equal(mStats.skippedBlowUpPct, 50);
+assert.equal(mStats.adherencePct, 50);
+assert.equal(mStats.strokesSavedPer18, 18.0);
+assert.equal(formatRelPar(0), "E");
+assert.equal(formatRelPar(2), "+2");
+assert.ok(html.includes('id="holeStrip"') && html.includes('id="myRoutineCard"') && html.includes('id="mindBenefitsList"'));
 
 console.log("ALL SWING LAB PHONE APP TESTS PASSED! (Zero personal/Mangrove refs, 6 Simple Lies, Practice vs Cold Proof, Offline PWA)");

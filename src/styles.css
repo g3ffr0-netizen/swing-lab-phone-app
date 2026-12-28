@@ -165,3 +165,61 @@ select, input[type="text"], input[type="number"], input[type="password"], textar
   width: 100%; max-width: 440px; background: #0d221b; border: 2px solid var(--border);
   border-radius: 18px; padding: 18px; display: flex; flex-direction: column; gap: 12px;
 }
+
+/* 🧠 Mind Coach 18-Hole Routine Strip & 1-Tap Result Grid */
+.hole-strip {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 6px;
+}
+@media (min-width: 560px) {
+  .hole-strip { grid-template-columns: repeat(9, 1fr); }
+}
+.hole-pill {
+  min-height: 44px;
+  border-radius: 10px;
+  border: 1.5px solid #1d3f32;
+  background: #0a2018;
+  color: #cbd5e1;
+  font-size: 11px;
+  font-weight: 800;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  padding: 4px 2px;
+}
+.hole-pill.active {
+  border-color: #fbbf24;
+  box-shadow: 0 0 12px rgba(251, 191, 36, 0.45);
+  color: #fde68a;
+}
+.hole-pill.used {
+  background: rgba(16, 185, 129, 0.22);
+  border-color: #34d399;
+  color: #a7f3d0;
+}
+.hole-pill.skipped {
+  background: rgba(239, 68, 68, 0.20);
+  border-color: #f87171;
+  color: #fecaca;
+}
+.result-grid {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 6px;
+}
+.result-btn {
+  padding: 8px 4px;
+  font-size: 11px;
+  min-height: 52px;
+  text-align: center;
+  line-height: 1.25;
+}
+.result-btn.good { background: linear-gradient(135deg, #059669, #047857); border-color: #6ee7b7; }
+.result-btn.par { background: linear-gradient(135deg, #0284c7, #0369a1); border-color: #7dd3fc; }
+.result-btn.bogey { background: linear-gradient(135deg, #b45309, #78350f); border-color: #fcd34d; }
+.result-btn.dbl { background: linear-gradient(135deg, #c2410c, #7c2d12); border-color: #fdba74; }
+.result-btn.blow { background: linear-gradient(135deg, #b91c1c, #7f1d1d); border-color: #fca5a5; }

@@ -17,7 +17,7 @@
     <div class="brand-row">
       <div>
         <div class="brand-title">⛳ Swing Lab — Plain-English Golf Coach</div>
-        <div class="brand-sub" id="activeLevelSub">v9 · 🏌️ Realistic 3D AIron Brian · Library Video Trimmer · Practice Proof</div>
+        <div class="brand-sub" id="activeLevelSub">v10 · 🏌️ AIron Brian 3D · 🧠 Mind Coach &amp; Routine Proof · Video Trimmer</div>
       </div>
       <button id="btnOpenSettings" class="pill-btn" type="button">⚙️ AI Key / Locker</button>
     </div>
@@ -255,10 +255,96 @@
     </div>
   </section>
 
-  <!-- TAB 5: MIND COACH (BOX BREATHING) -->
+  <!-- TAB 5: MIND COACH (ROUTINE TRACKER, BUILDER, TOUR GUIDE & BOX BREATHING) -->
   <section id="tab-mind" class="tab-panel">
+    <!-- 1. HOLE-BY-HOLE ROUTINE ADHERENCE & MENTAL PROOF -->
     <div class="card">
-      <h2 class="section-title">🧠 First-Tee Mind Coach (4-4-4-4 Box Breathing)</h2>
+      <h2 class="section-title">🧠 Hole-by-Hole Routine Tracker &amp; Mental Proof</h2>
+      <p class="hint">Takes <strong>2 taps per hole</strong> walking to the next tee: log whether you stuck to your pre-shot routine and your hole result — see the exact strokes your routine saves!</p>
+
+      <div class="compare-grid">
+        <div class="stat-box good">
+          <div class="stat-lbl">✅ Routine Used Avg</div>
+          <div id="mindUsedAvg" class="stat-num">--</div>
+          <div id="mindUsedSub" class="stat-sub">0 holes logged</div>
+        </div>
+        <div class="stat-box cold">
+          <div class="stat-lbl">❌ Skipped / Rushed Avg</div>
+          <div id="mindSkipAvg" class="stat-num">--</div>
+          <div id="mindSkipSub" class="stat-sub">0 holes logged</div>
+        </div>
+      </div>
+
+      <div id="mindProofBanner" class="reality-banner"></div>
+
+      <div>
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+          <strong id="activeHoleLbl" style="color:#fde68a;font-size:13px;">Logging Hole 1 of 18</strong>
+          <span id="roundAdherenceLbl" class="hint">Round Adherence: --</span>
+        </div>
+        <div id="holeStrip" class="hole-strip"></div>
+      </div>
+
+      <div class="btn-row">
+        <button id="btnRoutineYes" class="btn btn-primary" type="button" style="flex:1;">✅ Stuck to Routine</button>
+        <button id="btnRoutineNo" class="btn" type="button" style="flex:1;">❌ Skipped / Rushed</button>
+      </div>
+
+      <div>
+        <div class="hint" style="margin-bottom:6px;font-weight:700;color:#a7f3d0;">Tap Hole Result (logs Hole &amp; advances to next):</div>
+        <div class="result-grid">
+          <button class="btn result-btn good" data-relpar="-1" type="button">🦅 Birdie<br><small>-1</small></button>
+          <button class="btn result-btn par" data-relpar="0" type="button">⛳ Par<br><small>E</small></button>
+          <button class="btn result-btn bogey" data-relpar="1" type="button">🟡 Bogey<br><small>+1</small></button>
+          <button class="btn result-btn dbl" data-relpar="2" type="button">🟠 Double<br><small>+2</small></button>
+          <button class="btn result-btn blow" data-relpar="3" type="button">💥 Triple+<br><small>+3</small></button>
+        </div>
+      </div>
+
+      <div class="btn-row" style="justify-content:space-between;">
+        <button id="btnSaveMindRound" class="btn btn-gold" type="button">💾 Save Round to Lifetime Proof</button>
+        <button id="btnResetMindRound" class="btn btn-danger" type="button">Reset Round</button>
+      </div>
+      <div id="mindTrackerStatus" class="status-bar"></div>
+    </div>
+
+    <!-- 2. PERSONAL 3-BOX PRE-SHOT ROUTINE BUILDER -->
+    <div class="card">
+      <h2 class="section-title">🛠️ Build Your 3-Box Pre-Shot Routine</h2>
+      <p class="hint">Pick your exact <strong>Think Box → Play Box → Memory Box</strong> cues below (used by Tour winners like Annika Sörenstam &amp; Major champs) — saved offline on your phone!</p>
+
+      <div class="field">
+        <label for="routineThinkSel">1. 🧠 Think Box (Behind the Ball — Plan)</label>
+        <select id="routineThinkSel"></select>
+      </div>
+      <div class="field">
+        <label for="routinePlaySel">2. 🎯 Play Box (Over the Ball — 1 Simple Cue)</label>
+        <select id="routinePlaySel"></select>
+      </div>
+      <div class="field">
+        <label for="routineMemSel">3. 🧹 Memory Box (After Shot — 10-Sec Reset)</label>
+        <select id="routineMemSel"></select>
+      </div>
+      <div class="field">
+        <label for="routineCustomIn">My Personal Trigger Word / Reminder (optional)</label>
+        <input id="routineCustomIn" type="text" placeholder="e.g., Smooth 1-2, smile after bad shots" />
+      </div>
+
+      <div id="myRoutineCard" class="fix-card"></div>
+    </div>
+
+    <!-- 3. PLAIN-ENGLISH TOUR MIND COACH GUIDE -->
+    <div class="card">
+      <h2 class="section-title">📖 Plain-English Guide: Why Mind Coaching Drops Scores</h2>
+      <p class="hint">Distilled from the world's top Tour golf psychologists (<strong>VISION54</strong>, <strong>Dr. Bob Rotella</strong> &amp; <strong>Karl Morris</strong>) — zero psych jargon, just what works on the course:</p>
+      <div id="mindBenefitsList" style="display:flex;flex-direction:column;gap:8px;"></div>
+      <h3 class="section-title" style="font-size:14px;margin-top:4px;">🗺️ How the 3-Box Routine Works on Every Shot</h3>
+      <div id="mindBoxesList" style="display:flex;flex-direction:column;gap:8px;"></div>
+    </div>
+
+    <!-- 4. FIRST-TEE CALM-DOWN (BOX BREATHING) -->
+    <div class="card">
+      <h2 class="section-title">🫁 First-Tee Calm-Down (4-4-4-4 Box Breathing)</h2>
       <p class="hint">Calm first-tee nerves or reset after a blow-up hole in 30 seconds.</p>
       <div class="breath-box">
         <div id="breathRing" class="breath-ring">
