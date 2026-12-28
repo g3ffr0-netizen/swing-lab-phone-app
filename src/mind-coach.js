@@ -53,6 +53,7 @@ export const ROUTINE_OPTIONS = {
   ],
   play: [
     "Eyes 1 inch in front of ball (irons) + smooth 1-2 tempo",
+    "Wide trail elbow at top → drop into front pocket",
     "Target focus only — zero swing mechanics over the ball",
     "Light grip (4/10) + hold a tall balanced finish",
     "Soft exhale at address + trust the swing",
