@@ -17,7 +17,7 @@
     <div class="brand-row">
       <div>
         <div class="brand-title">⛳ Swing Lab — Plain-English Golf Coach</div>
-        <div class="brand-sub" id="activeLevelSub">v3 · 🤖 AI Iron Byron Simulator · Library Video Trimmer · Practice Proof</div>
+        <div class="brand-sub" id="activeLevelSub">v6 · 🏌️ Realistic 3D AI Iron Byron · Library Video Trimmer · Practice Proof</div>
       </div>
       <button id="btnOpenSettings" class="pill-btn" type="button">⚙️ AI Key / Locker</button>
     </div>
@@ -131,7 +131,24 @@
       </div>
       <p class="hint">Watch <strong>AI Iron Byron</strong> act out your exact miss overlaid on his textbook swing — then flip to <strong>🔥 Exaggerate-the-Fix</strong> to feel the cure!</p>
 
-      <canvas id="byronCanvas" width="360" height="240" style="width:100%;max-width:520px;margin:0 auto;border-radius:12px;border:1.5px solid #234c3d;display:block;"></canvas>
+      <div class="grid-2" style="margin-bottom:2px;">
+        <div class="field">
+          <label for="byronCamSel">Camera Angle</label>
+          <select id="byronCamSel" style="padding:7px 8px;font-size:12px;">
+            <option value="face_on" selected>🎥 3/4 Face-On</option>
+            <option value="dtl">🎥 Down-the-Line (DTL)</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="byronLookSel">Golfer Style</label>
+          <select id="byronLookSel" style="padding:7px 8px;font-size:12px;">
+            <option value="pro" selected>🏌️ Realistic Tour Pro</option>
+            <option value="cyber">🤖 Cyber-Chrome Byron</option>
+          </select>
+        </div>
+      </div>
+
+      <canvas id="byronCanvas" width="720" height="480" style="width:100%;max-width:560px;aspect-ratio:3/2;margin:0 auto;border-radius:14px;border:1.5px solid #234c3d;display:block;box-shadow:0 8px 28px rgba(0,0,0,0.45);"></canvas>
 
       <div class="btn-row" style="justify-content:center;">
         <button id="btnByronPlay" class="btn btn-primary" type="button">⏸ Pause</button>

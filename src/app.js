@@ -340,14 +340,18 @@ document.getElementById("btnQuickFix").addEventListener("click", () => runSwingA
 // 🤖 AI Iron Byron Simulator
 const byronCanvas = document.getElementById("byronCanvas");
 const byronModeSel = document.getElementById("byronModeSel");
+const byronCamSel = document.getElementById("byronCamSel");
+const byronLookSel = document.getElementById("byronLookSel");
 const byronSpeed = document.getElementById("byronSpeed");
 const byronScrub = document.getElementById("byronScrub");
 const btnByronPlay = document.getElementById("btnByronPlay");
 const byronAdvice = document.getElementById("byronAdvice");
 const missSel = document.getElementById("missSel");
+const clubSel = document.getElementById("clubSel");
 
 const byronSim = new IronByronSim(byronCanvas);
 byronSim.swingSide = domProfile.swingSide;
+byronSim.clubType = clubSel.value;
 
 function updateByronAdvice() {
   const miss = BYRON_FAULTS[missSel.value] ? missSel.value : "Slice / Push Right";
@@ -368,6 +372,18 @@ byronSim.onTick = (t) => {
 byronModeSel.addEventListener("change", () => {
   byronSim.mode = byronModeSel.value;
   updateByronAdvice();
+  byronSim.draw();
+});
+byronCamSel.addEventListener("change", () => {
+  byronSim.camera = byronCamSel.value;
+  byronSim.draw();
+});
+byronLookSel.addEventListener("change", () => {
+  byronSim.look = byronLookSel.value;
+  byronSim.draw();
+});
+clubSel.addEventListener("change", () => {
+  byronSim.clubType = clubSel.value;
   byronSim.draw();
 });
 missSel.addEventListener("change", () => {

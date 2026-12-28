@@ -13,7 +13,7 @@ const root = path.resolve(__dirname, "..");
 
 // 1. Validate zero personal names ("rusty", "geoff") and zero "mangrove" references across entire app
 const forbidden = /\b(rusty|geoff|mangrove)\b/i;
-for (const rel of ["index.html", "README.md", "manifest.webmanifest", "src/golf-data.js", "src/practice-tracker.js", "src/swing-coach.js", "src/app.js"]) {
+for (const rel of ["index.html", "README.md", "manifest.webmanifest", "src/golf-data.js", "src/practice-tracker.js", "src/swing-coach.js", "src/iron-byron.js", "src/app.js"]) {
   const txt = fs.readFileSync(path.join(root, rel), "utf8");
   assert.equal(forbidden.test(txt), false, `Found personal/local reference in ${rel}`);
 }
@@ -50,8 +50,11 @@ assert.ok(html.includes('id="videoLibraryInput" type="file" accept="video/*"'), 
 assert.ok(html.includes('id="trimStart"') && html.includes('id="trimEnd"'), "Expected on-device video swing trimmer");
 assert.ok(html.includes('id="byronCanvas"'), "Expected AI Iron Byron simulator canvas");
 assert.ok(html.includes('id="domHandSel"') && html.includes('id="domEyeSel"'), "Expected Dominant Hand & Eye biomechanics selectors");
+assert.ok(html.includes('id="byronCamSel"') && html.includes('id="byronLookSel"') && html.includes('width="720"'), "Expected 3D Byron camera/look controls and Retina 720 canvas");
+const swSrc = fs.readFileSync(path.join(root, "sw.js"), "utf8");
+assert.ok(swSrc.includes("swing-lab-v6"), "Expected sw.js cache bumped to swing-lab-v6");
 
-// 6. Validate AI Iron Byron kinematics (Perfect vs Fault vs Exaggerate differ cleanly at downswing!)
+// 6. Validate AI Iron Byron 3D kinematics (Perfect vs Fault vs Exaggerate + both cameras + both clubs)
 assert.equal(Object.keys(BYRON_FAULTS).length, 4);
 const pPerf = computeByronPose(0.58, "Slice / Push Right", "perfect");
 const pFault = computeByronPose(0.58, "Slice / Push Right", "fault");
@@ -59,5 +62,16 @@ const pExag = computeByronPose(0.58, "Slice / Push Right", "exaggerate");
 assert.ok(pFault.club.x > pPerf.club.x, "Slice fault must cast clubhead outward vs perfect");
 assert.ok(pExag.club.x < pPerf.club.x, "Exaggerate cure must drop clubhead deeper inside vs perfect");
 assert.equal(getSwingPhaseLabel(0.66), "5. IMPACT!");
+
+for (const cam of ["face_on", "dtl"]) {
+  for (const club of ["7-Iron", "Driver"]) {
+    for (const t of [0.0, 0.38, 0.66, 0.94]) {
+      const p = computeByronPose(t, "Slice / Push Right", "perfect", { camera: cam, clubType: club });
+      assert.ok(p.p2d.leftElbow && p.p2d.rightElbow && p.p2d.leftKnee && p.p2d.rightKnee && p.p2d.leftShoulder && p.p2d.rightShoulder);
+      assert.ok(Number.isFinite(p.metrics.xFactorDeg));
+      assert.ok(p.head.y < p.shoulder.y && p.shoulder.y < p.hip.y && p.hip.y < p.groundY, `Anatomy ordering failed at t=${t}, cam=${cam}, club=${club}`);
+    }
+  }
+}
 
 console.log("ALL SWING LAB PHONE APP TESTS PASSED! (Zero personal/Mangrove refs, 6 Simple Lies, Practice vs Cold Proof, Offline PWA)");
