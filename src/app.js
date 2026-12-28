@@ -15,6 +15,7 @@ import {
   extractFourPhaseFrames,
   analyzeSwingPlainEnglish,
 } from "./swing-coach.js";
+import { BYRON_FAULTS, IronByronSim } from "./iron-byron.js";
 
 let activeLevelIdx = 0;
 let activeLieId = SIMPLE_TRICKY_LIES[0].id;
@@ -288,6 +289,56 @@ document.getElementById("btnAnalyzeTrim").addEventListener("click", async () => 
 videoLibraryInput.addEventListener("change", () => loadVideoForTrimming(videoLibraryInput.files?.[0]));
 videoCameraInput.addEventListener("change", () => loadVideoForTrimming(videoCameraInput.files?.[0]));
 document.getElementById("btnQuickFix").addEventListener("click", () => runSwingAnalysis([]));
+
+// 🤖 AI Iron Byron Simulator
+const byronCanvas = document.getElementById("byronCanvas");
+const byronModeSel = document.getElementById("byronModeSel");
+const byronSpeed = document.getElementById("byronSpeed");
+const byronScrub = document.getElementById("byronScrub");
+const btnByronPlay = document.getElementById("btnByronPlay");
+const byronAdvice = document.getElementById("byronAdvice");
+const missSel = document.getElementById("missSel");
+
+const byronSim = new IronByronSim(byronCanvas);
+
+function updateByronAdvice() {
+  const miss = BYRON_FAULTS[missSel.value] ? missSel.value : "Slice / Push Right";
+  byronSim.missType = miss;
+  const info = BYRON_FAULTS[miss];
+  if (byronSim.mode === "exaggerate") {
+    byronAdvice.innerHTML = `<strong>🤖 AI Iron Byron — Exaggeration Cure (${miss})</strong>${info.exagNote}<div style="margin-top:4px;color:#6ee7b7;"><strong>Feel Cue:</strong> ${info.cue}</div>`;
+  } else if (byronSim.mode === "compare") {
+    byronAdvice.innerHTML = `<strong>🤖 AI Iron Byron — What's Going Wrong (${miss})</strong>${info.faultNote}<div style="margin-top:4px;color:#fde68a;"><strong>Tip:</strong> Switch dropdown above to <em>🔥 Exaggerate-the-Fix Drill</em> to see the cure!</div>`;
+  } else {
+    byronAdvice.innerHTML = `<strong>🟢 Textbook Iron Byron</strong>Smooth 1-2 tempo back, hips bump slightly toward the target first, hit ball-then-grass, and hold a tall balanced finish!`;
+  }
+}
+
+byronSim.onTick = (t) => {
+  byronScrub.value = String(Math.round(t * 100));
+};
+byronModeSel.addEventListener("change", () => {
+  byronSim.mode = byronModeSel.value;
+  updateByronAdvice();
+  byronSim.draw();
+});
+missSel.addEventListener("change", () => {
+  updateByronAdvice();
+  byronSim.draw();
+});
+byronSpeed.addEventListener("change", () => { byronSim.speed = Number(byronSpeed.value); });
+btnByronPlay.addEventListener("click", () => {
+  byronSim.playing = !byronSim.playing;
+  btnByronPlay.textContent = byronSim.playing ? "⏸ Pause" : "▶ Play";
+});
+byronScrub.addEventListener("input", () => {
+  byronSim.playing = false;
+  btnByronPlay.textContent = "▶ Play";
+  byronSim.t = Number(byronScrub.value) / 100;
+  byronSim.draw();
+});
+updateByronAdvice();
+byronSim.start();
 
 // Box Breathing Mind Coach
 const breathRing = document.getElementById("breathRing");

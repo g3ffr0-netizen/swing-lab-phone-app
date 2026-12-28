@@ -6,6 +6,7 @@ import { fileURLToPath } from "node:url";
 import { SKILL_LEVELS, SIMPLE_TRICKY_LIES, SHORT_GAME_DRILLS, PRACTICE_REALITY_TIERS } from "../src/golf-data.js";
 import { computePracticeVsColdStats } from "../src/practice-tracker.js";
 import { analyzeSwingPlainEnglish } from "../src/swing-coach.js";
+import { BYRON_FAULTS, computeByronPose, getSwingPhaseLabel } from "../src/iron-byron.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const root = path.resolve(__dirname, "..");
@@ -47,5 +48,15 @@ const html = fs.readFileSync(path.join(root, "index.html"), "utf8");
 assert.ok(!/https?:\/\//i.test(html), "index.html must have zero external CDNs");
 assert.ok(html.includes('id="videoLibraryInput" type="file" accept="video/*"'), "Library upload must NOT force capture=environment");
 assert.ok(html.includes('id="trimStart"') && html.includes('id="trimEnd"'), "Expected on-device video swing trimmer");
+assert.ok(html.includes('id="byronCanvas"'), "Expected AI Iron Byron simulator canvas");
+
+// 6. Validate AI Iron Byron kinematics (Perfect vs Fault vs Exaggerate differ cleanly at downswing!)
+assert.equal(Object.keys(BYRON_FAULTS).length, 4);
+const pPerf = computeByronPose(0.58, "Slice / Push Right", "perfect");
+const pFault = computeByronPose(0.58, "Slice / Push Right", "fault");
+const pExag = computeByronPose(0.58, "Slice / Push Right", "exaggerate");
+assert.ok(pFault.club.x > pPerf.club.x, "Slice fault must cast clubhead outward vs perfect");
+assert.ok(pExag.club.x < pPerf.club.x, "Exaggerate cure must drop clubhead deeper inside vs perfect");
+assert.equal(getSwingPhaseLabel(0.66), "5. IMPACT!");
 
 console.log("ALL SWING LAB PHONE APP TESTS PASSED! (Zero personal/Mangrove refs, 6 Simple Lies, Practice vs Cold Proof, Offline PWA)");

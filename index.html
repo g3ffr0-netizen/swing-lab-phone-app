@@ -17,7 +17,7 @@
     <div class="brand-row">
       <div>
         <div class="brand-title">⛳ Swing Lab — Plain-English Golf Coach</div>
-        <div class="brand-sub" id="activeLevelSub">Zero textbook jargon · Offline range companion &amp; 5-second AI Swing Coach</div>
+        <div class="brand-sub" id="activeLevelSub">v3 · 🤖 AI Iron Byron Simulator · Library Video Trimmer · Practice Proof</div>
       </div>
       <button id="btnOpenSettings" class="pill-btn" type="button">⚙️ AI Key / Locker</button>
     </div>
@@ -91,6 +91,33 @@
       <div id="phaseStrip" class="phase-strip" style="display:none;"></div>
       <div id="fixCard" class="fix-card" style="display:none;"></div>
       <div id="swingStatus" class="status-bar"></div>
+    </div>
+
+    <!-- 🤖 AI IRON BYRON SWING SIMULATOR & EXAGGERATION CURE -->
+    <div class="card">
+      <div class="brand-row">
+        <h2 class="section-title">🤖 AI Iron Byron (Perfect vs. Your Miss)</h2>
+        <select id="byronModeSel" style="width:auto;min-width:170px;">
+          <option value="compare" selected>🟢 Perfect vs 🔴 Your Miss</option>
+          <option value="exaggerate">🔥 Exaggerate-the-Fix Drill</option>
+          <option value="perfect">🟢 Textbook Iron Byron Only</option>
+        </select>
+      </div>
+      <p class="hint">Watch <strong>AI Iron Byron</strong> act out your exact miss overlaid on his textbook swing — then flip to <strong>🔥 Exaggerate-the-Fix</strong> to feel the cure!</p>
+
+      <canvas id="byronCanvas" width="360" height="240" style="width:100%;max-width:520px;margin:0 auto;border-radius:12px;border:1.5px solid #234c3d;display:block;"></canvas>
+
+      <div class="btn-row" style="justify-content:center;">
+        <button id="btnByronPlay" class="btn btn-primary" type="button">⏸ Pause</button>
+        <select id="byronSpeed" style="width:auto;">
+          <option value="0.25">0.25× Super Slow-Mo</option>
+          <option value="0.5" selected>0.5× Slow-Mo</option>
+          <option value="1.0">1.0× Real Speed</option>
+        </select>
+        <input id="byronScrub" type="range" min="0" max="100" value="0" style="flex:1;min-width:140px;" />
+      </div>
+
+      <div id="byronAdvice" class="rule-pill"></div>
     </div>
 
     <div class="card">
