@@ -1,5 +1,5 @@
 /**
- * 🤖 AI Iron Byron v6 — Realistic 3D-projected Tour golfer (100% offline Canvas, no libraries).
+ * 🤖 AIron Brian v9 — Realistic 3D-projected Tour golfer (100% offline Canvas, no libraries).
  *
  * World coordinates (metres): +X = toward the target (golfer's lead side), +Y = up, +Z = toward the ball / face-on camera.
  * A right-handed golfer faces +Z, so the trail (right) side is -X. Left-handed swings are mirrored at draw time.
@@ -8,22 +8,22 @@
 export const BYRON_FAULTS = {
   "Slice / Push Right": {
     faultNote: "Watch the RED clubhead cast outward over the top on the downswing — cutting across the ball from out-to-in creates slice spin.",
-    exagNote: "🔥 BYRON EXAGGERATION CURE: Drop your trail elbow WAY down toward your back pocket and swing exaggeratedly out toward right-centre field!",
+    exagNote: "🔥 AIRON BRIAN EXAGGERATION CURE: Drop your trail elbow WAY down toward your back pocket and swing exaggeratedly out toward right-centre field!",
     cue: "Feel like you're skipping a flat stone out to the right — let the hands drop before the shoulders turn.",
   },
   "Hook / Pull Left": {
     faultNote: "Watch the RED hips stall right before impact while the wrists flip hard shut — snapping the ball dead left.",
-    exagNote: "🔥 BYRON EXAGGERATION CURE: Hold the clubface slightly open and keep your chest rotating ALL the way to the target with zero wrist flip!",
+    exagNote: "🔥 AIRON BRIAN EXAGGERATION CURE: Hold the clubface slightly open and keep your chest rotating ALL the way to the target with zero wrist flip!",
     cue: "Keep your lead glove logo pointing at the target long after impact — finish with quiet hands.",
   },
   "Fat / Chunky": {
     faultNote: "Watch the RED weight stay stuck back on the trail foot — the club bottoms out 10 cm BEHIND the ball and chunks the turf.",
-    exagNote: "🔥 BYRON EXAGGERATION CURE: Bump your front hip aggressively 8 cm toward the target BEFORE your arms drop — hit ball first, grass second!",
+    exagNote: "🔥 AIRON BRIAN EXAGGERATION CURE: Bump your front hip aggressively 8 cm toward the target BEFORE your arms drop — hit ball first, grass second!",
     cue: "Stomp your lead heel to start the downswing so the bottom of your swing arc shifts cleanly in front of the ball.",
   },
   "Thin / Topped": {
     faultNote: "Watch the RED spine stand straight up right before impact — lifting your chest pulls the clubhead up into the top half of the ball.",
-    exagNote: "🔥 BYRON EXAGGERATION CURE: Stay exaggeratedly down in your belt-buckle posture until your trail shoulder literally brushes your chin!",
+    exagNote: "🔥 AIRON BRIAN EXAGGERATION CURE: Stay exaggeratedly down in your belt-buckle posture until your trail shoulder literally brushes your chin!",
     cue: "Keep your nose steady over the ball through impact — trust the loft of the club to lift it.",
   },
 };
@@ -1007,13 +1007,13 @@ export class IronByronSim {
     ctx.font = "bold 14px system-ui, sans-serif";
     ctx.textAlign = "left";
     ctx.fillStyle = "#34d399";
-    ctx.fillText(`🟢 Perfect Iron Byron (${this.swingSide})`, 22, 30);
+    ctx.fillText(`🟢 Perfect AIron Brian (${this.swingSide})`, 22, 30);
     if (this.mode === "compare") {
       ctx.fillStyle = "#f87171";
       ctx.fillText(`🔴 Your Miss (${this.missType})`, 22, 50);
     } else if (this.mode === "exaggerate") {
       ctx.fillStyle = "#fbbf24";
-      ctx.fillText("🔥 Byron Exaggerate-Cure Feel", 22, 50);
+      ctx.fillText("🔥 AIron Brian Exaggerate-Cure Feel", 22, 50);
     }
 
     const phase = getSwingPhaseLabel(this.t);

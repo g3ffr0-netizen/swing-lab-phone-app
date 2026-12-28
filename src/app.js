@@ -358,11 +358,11 @@ function updateByronAdvice() {
   byronSim.missType = miss;
   const info = BYRON_FAULTS[miss];
   if (byronSim.mode === "exaggerate") {
-    byronAdvice.innerHTML = `<strong>🤖 AI Iron Byron — Exaggeration Cure (${miss})</strong>${info.exagNote}<div style="margin-top:4px;color:#6ee7b7;"><strong>Feel Cue:</strong> ${info.cue}</div>`;
+    byronAdvice.innerHTML = `<strong>🤖 AIron Brian — Exaggeration Cure (${miss})</strong>${info.exagNote}<div style="margin-top:4px;color:#6ee7b7;"><strong>Feel Cue:</strong> ${info.cue}</div>`;
   } else if (byronSim.mode === "compare") {
-    byronAdvice.innerHTML = `<strong>🤖 AI Iron Byron — What's Going Wrong (${miss})</strong>${info.faultNote}<div style="margin-top:4px;color:#fde68a;"><strong>Tip:</strong> Switch dropdown above to <em>🔥 Exaggerate-the-Fix Drill</em> to see the cure!</div>`;
+    byronAdvice.innerHTML = `<strong>🤖 AIron Brian — What's Going Wrong (${miss})</strong>${info.faultNote}<div style="margin-top:4px;color:#fde68a;"><strong>Tip:</strong> Switch dropdown above to <em>🔥 Exaggerate-the-Fix Drill</em> to see the cure!</div>`;
   } else {
-    byronAdvice.innerHTML = `<strong>🟢 Textbook Iron Byron</strong>Smooth 1-2 tempo back, hips bump slightly toward the target first, hit ball-then-grass, and hold a tall balanced finish!`;
+    byronAdvice.innerHTML = `<strong>🟢 Textbook AIron Brian</strong>Smooth 1-2 tempo back, hips bump slightly toward the target first, hit ball-then-grass, and hold a tall balanced finish!`;
   }
 }
 

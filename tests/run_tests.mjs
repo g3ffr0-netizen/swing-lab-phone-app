@@ -50,9 +50,10 @@ assert.ok(html.includes('id="videoLibraryInput" type="file" accept="video/*"'), 
 assert.ok(html.includes('id="trimStart"') && html.includes('id="trimEnd"'), "Expected on-device video swing trimmer");
 assert.ok(html.includes('id="byronCanvas"'), "Expected AI Iron Byron simulator canvas");
 assert.ok(html.includes('id="domHandSel"') && html.includes('id="domEyeSel"'), "Expected Dominant Hand & Eye biomechanics selectors");
-assert.ok(html.includes('id="byronCamSel"') && html.includes('id="byronLookSel"') && html.includes('width="720"'), "Expected 3D Byron camera/look controls and Retina 720 canvas");
+assert.ok(html.includes('id="byronCamSel"') && html.includes('id="byronLookSel"') && html.includes('width="720"'), "Expected 3D AIron Brian camera/look controls and Retina 720 canvas");
+assert.ok(html.includes("AIron Brian") && !/Iron Byron/i.test(html), "Expected AIron Brian branding with zero Iron Byron trademark text in index.html");
 const swSrc = fs.readFileSync(path.join(root, "sw.js"), "utf8");
-assert.ok(swSrc.includes("swing-lab-v8"), "Expected sw.js cache bumped to swing-lab-v8");
+assert.ok(swSrc.includes("swing-lab-v9"), "Expected sw.js cache bumped to swing-lab-v9");
 
 // 6. Validate AI Iron Byron 3D kinematics (Perfect vs Fault vs Exaggerate + both cameras + both clubs)
 assert.equal(Object.keys(BYRON_FAULTS).length, 4);
