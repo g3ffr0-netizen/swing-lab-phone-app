@@ -153,6 +153,7 @@ export class IronByronSim {
     this.playing = true;
     this.speed = 0.5;
     this.missType = "Slice / Push Right";
+    this.swingSide = "Right"; // "Right" | "Left"
     this.mode = "compare"; // "compare" | "exaggerate" | "perfect"
     this.onTick = null;
     this.lastTs = 0;
@@ -272,15 +273,20 @@ export class IronByronSim {
     ctx.lineTo(w - 16, 212);
     ctx.stroke();
 
+    // Mirror golfer + ball + swing trails cleanly when Left Swing is selected!
+    const isLefty = this.swingSide === "Left";
+    ctx.save();
+    if (isLefty) {
+      ctx.translate(w, 0);
+      ctx.scale(-1, 1);
+    }
+
     // Golden "Look 1 Inch in Front of Ball" Iron Compression Target Dot!
     const ballPos = computeByronPose(0, this.missType, "perfect");
     ctx.fillStyle = "#fbbf24";
     ctx.beginPath();
     ctx.arc(ballPos.ballX - 13, 211, 3.2, 0, Math.PI * 2);
     ctx.fill();
-    ctx.font = "bold 9px system-ui, sans-serif";
-    ctx.fillStyle = "#fde68a";
-    ctx.fillText("👁️ 1\" front", ballPos.ballX - 42, 228);
 
     // Golf Ball (launches after impact t > 0.66!)
     const launched = this.t > 0.66 ? (this.t - 0.66) / 0.34 : 0;
@@ -295,16 +301,34 @@ export class IronByronSim {
     const perfectPose = computeByronPose(this.t, this.missType, "perfect");
     const ghostAlpha = this.mode === "perfect" ? 1.0 : 0.42;
     this._drawTrail("perfect", "rgba(52, 211, 153, 0.85)");
-    this._drawGolfer(perfectPose, "#34d399", ghostAlpha, "🟢 Perfect Iron Byron");
+    this._drawGolfer(perfectPose, "#34d399", ghostAlpha, "");
 
     if (this.mode === "compare") {
       const faultPose = computeByronPose(this.t, this.missType, "fault");
       this._drawTrail("fault", "rgba(248, 113, 113, 0.9)");
-      this._drawGolfer(faultPose, "#f87171", 1.0, `🔴 Your Miss (${this.missType})`);
+      this._drawGolfer(faultPose, "#f87171", 1.0, "");
     } else if (this.mode === "exaggerate") {
       const exPose = computeByronPose(this.t, this.missType, "exaggerate");
       this._drawTrail("exaggerate", "rgba(251, 191, 36, 0.95)");
-      this._drawGolfer(exPose, "#fbbf24", 1.0, "🔥 Byron Exaggerate-Cure Feel");
+      this._drawGolfer(exPose, "#fbbf24", 1.0, "");
+    }
+    ctx.restore();
+
+    // Un-mirrored crisp text labels
+    ctx.font = "bold 9px system-ui, sans-serif";
+    ctx.fillStyle = "#fde68a";
+    const dotScreenX = isLefty ? w - (ballPos.ballX - 13) : (ballPos.ballX - 13);
+    ctx.fillText("👁️ 1\" front", dotScreenX - 24, 228);
+
+    ctx.font = "bold 11px system-ui, sans-serif";
+    ctx.fillStyle = "#34d399";
+    ctx.fillText(`🟢 Perfect Iron Byron (${this.swingSide})`, 12, 22);
+    if (this.mode === "compare") {
+      ctx.fillStyle = "#f87171";
+      ctx.fillText(`🔴 Your Miss (${this.missType})`, 12, 38);
+    } else if (this.mode === "exaggerate") {
+      ctx.fillStyle = "#fbbf24";
+      ctx.fillText("🔥 Byron Exaggerate-Cure Feel", 12, 38);
     }
 
     // Phase Badge top-right

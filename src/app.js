@@ -61,6 +61,10 @@ function renderDomProfile() {
     };
     try { localStorage.setItem(PROFILE_KEY, JSON.stringify(domProfile)); } catch (_) {}
     renderDomProfile();
+    if (typeof byronSim !== "undefined") {
+      byronSim.swingSide = domProfile.swingSide;
+      byronSim.draw();
+    }
   });
 });
 
@@ -343,6 +347,7 @@ const byronAdvice = document.getElementById("byronAdvice");
 const missSel = document.getElementById("missSel");
 
 const byronSim = new IronByronSim(byronCanvas);
+byronSim.swingSide = domProfile.swingSide;
 
 function updateByronAdvice() {
   const miss = BYRON_FAULTS[missSel.value] ? missSel.value : "Slice / Push Right";
