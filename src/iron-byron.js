@@ -108,29 +108,14 @@ const K = {
   leadHeel: [[0, 0], [0.10, 0], [0.40, 0.035], [0.55, 0]],
   pelvisZ: [[0, -0.08], [0.66, -0.06], [1, 0.0]],
   pelvisY: [[0, 0.90], [0.40, 0.90], [0.66, 0.90], [1, 0.93]],
-  hands: [
-    [0, [0.07, -0.44, 0.32]],
-    [0.10, [0.07, -0.44, 0.32]],
-    [0.25, [0.0, -0.26, 0.36]],
-    [0.40, [-0.10, 0.10, 0.27]],
-    [0.50, [0.02, -0.30, 0.34]],
-    [0.66, [0.07, -0.47, 0.30]],
-    [0.80, [0.05, -0.30, 0.40]],
-    [0.92, [0.18, 0.05, 0.22]],
-    [1, [0.22, 0.10, 0.20]],
+  // True Hogan-plane double-pendulum angles (rad): 0 = down at ball, negative = backswing (-X), positive = follow-through (+X)
+  handArc: [
+    [0.00, 0.00], [0.08, 0.00], [0.20, -0.78], [0.30, -1.58], [0.40, -2.32],
+    [0.50, -1.42], [0.58, -0.58], [0.66, 0.08], [0.74, 0.95], [0.85, 1.85], [0.96, 2.38], [1.00, 2.40],
   ],
-  shaft: [
-    [0, [0.0, -0.88, 0.47]],
-    [0.10, [0.0, -0.88, 0.47]],
-    [0.22, [0.15, -0.50, 0.05]],
-    [0.30, [0.20, -0.20, -0.55]],
-    [0.40, [0.20, -0.05, -0.97]],
-    [0.50, [0.15, -0.45, -0.75]],
-    [0.60, [0.05, -0.80, -0.10]],
-    [0.66, [0.0, -0.90, 0.40]],
-    [0.75, [0.65, -0.15, 0.70]],
-    [0.88, [0.60, 0.25, 0.20]],
-    [1, [0.62, -0.75, -0.20]],
+  clubArc: [
+    [0.00, 0.00], [0.08, 0.00], [0.20, -1.42], [0.30, -2.80], [0.40, -4.18],
+    [0.50, -2.85], [0.58, -1.48], [0.66, 0.00], [0.74, 1.48], [0.85, 2.90], [0.96, 4.10], [1.00, 4.18],
   ],
 };
 
@@ -145,13 +130,13 @@ function chestFrame(shoulderTurnDeg, spineDir) {
 function cameraRig(camera, w, h) {
   const dtl = camera === "dtl";
   return {
-    yaw: dtl ? 1.36 : 0.26,
+    yaw: dtl ? 1.36 : 0.24,
     pitch: dtl ? 0.10 : 0.13,
-    cx: w * (dtl ? 0.44 : 0.38),
-    gy: h * 0.80,
-    S: h * 0.375,
+    cx: w * (dtl ? 0.46 : 0.48),
+    gy: h * 0.85,
+    S: h * 0.325,
     D: 9,
-    c0: [0.05, 0, 0.25],
+    c0: [0.02, 0, 0.25],
   };
 }
 
@@ -184,15 +169,13 @@ function addressSetup(club) {
   const spine = vnorm([-Math.sin(5 * DEG), Math.cos(28 * DEG) * Math.cos(5 * DEG), Math.sin(28 * DEG)]);
   const pelvis = [0, 0.90, -0.08];
   const M = vadd(pelvis, vmul(spine, 0.52));
-  const fr = chestFrame(0, spine);
-  const rel = K.hands[0][1];
-  const hands = vadd(M, vadd(vadd(vmul(fr.l, rel[0]), vmul(spine, rel[1])), vmul(fr.f, rel[2])));
+  const hands = [0.04, 0.86, 0.34];
   const ballX = hands[0] + club.ballFwd;
   const ballY = club.teeY;
   const dx = ballX - hands[0];
   const dy = ballY - hands[1];
   const dz = Math.sqrt(Math.max(0.01, club.L * club.L - dx * dx - dy * dy));
-  return { ball: [ballX, ballY, hands[2] + dz], hands0: hands };
+  return { ball: [ballX, ballY, hands[2] + dz], hands0: hands, pivot0: M };
 }
 
 /**
@@ -219,23 +202,31 @@ export function computeByronPose(t, missType = "Slice / Push Right", variant = "
   let tilt = curve(t, K.tilt);
   let pelvisY = curve(t, K.pelvisY);
   let pelvisZ = curve(t, K.pelvisZ);
-  const handsRel = curveV(t, K.hands);
-  const shaftKey = curveV(t, K.shaft);
+  let handArc = curve(t, K.handArc);
+  let clubArc = curve(t, K.clubArc);
+  let planeDev = -0.06 * ds; // subtle pro transition shallowing
   let impactOff = [0, 0, 0];
 
   if (isF || isE) {
-    const sgn = isF ? 1 : -1;
     if (missType === "Slice / Push Right") {
       if (isF) {
-        shTurn += 16 * ds; handsRel[2] += 0.06 * ds; handsRel[0] += 0.05 * ds; shaftKey[2] += 0.35 * ds; hipShift -= 0.03 * ds;
+        shTurn += 18 * ds; hipShift -= 0.04 * ds;
+        planeDev += 0.32 * ds; // over-the-top outside plane
+        handArc += 0.22 * ds;
+        clubArc += 0.42 * ds; // early cast release
       } else {
-        shTurn -= 8 * ds; handsRel[0] -= 0.09 * ds; handsRel[2] -= 0.06 * ds; shaftKey[0] -= 0.32 * ds; shaftKey[2] -= 0.35 * ds; hipTurn += 6 * ds; hipShift += 0.04 * imp;
+        shTurn -= 10 * ds; hipTurn += 8 * ds; hipShift += 0.04 * imp;
+        planeDev -= 0.28 * ds; // deep inside slot!
+        handArc -= 0.16 * ds;
+        clubArc -= 0.36 * ds; // retained lag
       }
     } else if (missType === "Hook / Pull Left") {
       if (isF) {
-        hipTurn -= 26 * imp; hipShift -= 0.05 * imp; shTurn -= 6 * imp; shaftKey[0] += 0.5 * smoothstep(0.6, 0.78, t);
+        hipTurn -= 26 * imp; hipShift -= 0.05 * imp; shTurn -= 6 * imp;
+        clubArc += 0.45 * smoothstep(0.58, 0.78, t); // hard wrist flip shut
       } else {
-        hipTurn += 20 * imp; shaftKey[0] -= 0.25 * smoothstep(0.6, 0.8, t); handsRel[2] += 0.03 * imp;
+        hipTurn += 20 * imp;
+        clubArc -= 0.28 * smoothstep(0.58, 0.80, t); // quiet hands hold-off
       }
     } else if (missType === "Fat / Chunky") {
       if (isF) {
@@ -245,12 +236,11 @@ export function computeByronPose(t, missType = "Slice / Push Right", variant = "
       }
     } else if (missType === "Thin / Topped") {
       if (isF) {
-        hinge -= 15 * smoothstep(0.5, 0.72, t); pelvisZ += 0.10 * imp; pelvisY += 0.04 * imp; handsRel[1] += 0.05 * ds; impactOff = [0, 0.035, 0];
+        hinge -= 15 * smoothstep(0.5, 0.72, t); pelvisZ += 0.10 * imp; pelvisY += 0.05 * imp; impactOff = [0, 0.04, 0];
       } else {
         hinge += 8 * smoothstep(0.48, 0.78, t);
       }
     }
-    void sgn;
   }
 
   // ---- pelvis, spine, shoulders, head ----
@@ -276,19 +266,32 @@ export function computeByronPose(t, missType = "Slice / Push Right", variant = "
   const kneeL = solveTwoBoneIK(hipL, ankleL, 0.46, 0.45, vnorm([0.30, 0, 1])).joint;
   const kneeR = solveTwoBoneIK(hipR, ankleR, 0.46, 0.45, vnorm([-0.30, 0, 1])).joint;
 
-  // ---- hands, arms & club ----
-  let hands = vadd(M, vadd(vadd(vmul(fr.l, handsRel[0]), vmul(spine, handsRel[1])), vmul(fr.f, handsRel[2])));
-  const wAddr = 1 - smoothstep(0.06, 0.14, t);
-  const wImp = smoothstep(0.58, 0.64, t) * (1 - smoothstep(0.68, 0.74, t));
+  // ---- hands, arms & club on true 3D inclined swing plane (Hogan's pane of glass!) ----
+  const pivot = vadd(M, [0, -0.03, 0.06]);
+  const planeTilt = (club.isDriver ? 48 : 56) * DEG;
+  const planeDown = [0, -Math.sin(planeTilt), Math.cos(planeTilt)];
+  const planeTarget = [1, 0, 0];
+  const planeNorm = vnorm(vcross(planeDown, planeTarget)); // + = steep/over-the-top (+Y, +Z), - = shallow/inside (-Y, -Z)
+
+  const handRadius = 0.50;
+  const handDir = vnorm(vadd(
+    vadd(vmul(planeDown, Math.cos(handArc)), vmul(planeTarget, Math.sin(handArc))),
+    vmul(planeNorm, planeDev * 0.45)
+  ));
+  let hands = vadd(pivot, vmul(handDir, handRadius));
+  if (isF && missType === "Thin / Topped") hands = vadd(hands, [0, 0.06 * ds, 0]);
+
+  const wAddr = 1 - smoothstep(0.05, 0.12, t);
+  const wImp = smoothstep(0.60, 0.65, t) * (1 - smoothstep(0.68, 0.73, t));
   const w = Math.max(wAddr, wImp);
   const target = vadd(ball, wImp >= wAddr ? impactOff : [0, 0, 0]);
   if (w > 0) {
     const toBall = vsub(target, hands);
     const d = vlen(toBall) || 1;
     const fixed = vsub(target, vmul(toBall, club.L / d));
-    hands = vlerp(hands, fixed, w);
+    hands = vlerp(hands, fixed, w * 0.85);
   }
-  // keep the lead arm within physical reach
+  // keep lead arm within physical reach
   const toH = vsub(hands, shL);
   const reach = vlen(toH);
   if (reach > 0.585) hands = vadd(shL, vmul(toH, 0.585 / reach));
@@ -296,10 +299,13 @@ export function computeByronPose(t, missType = "Slice / Push Right", variant = "
   const elbowL = solveTwoBoneIK(shL, hands, 0.31, 0.29, vnorm(vadd(vmul(fr.l, 0.3), vadd(vmul(spine, -0.2), vmul(fr.f, -0.5))))).joint;
   const elbowR = solveTwoBoneIK(shR, hands, 0.31, 0.29, vnorm(vadd(vmul(fr.l, -0.3), vadd(vmul(spine, -0.5), vmul(fr.f, -0.4))))).joint;
 
-  // shaft direction: chest-frame key (with lag) blended to point exactly at the ball at address / impact
-  let dirKey = vnorm(vadd(vadd(vmul(fr.l, shaftKey[0]), vmul(spine, shaftKey[1])), vmul(fr.f, shaftKey[2])));
+  // Club shaft sweeps full circular 360-degree arc on Hogan's plane (back -> up -> over -> down -> impact -> finish!)
+  const dirPlane = vnorm(vadd(
+    vadd(vmul(planeDown, Math.cos(clubArc)), vmul(planeTarget, Math.sin(clubArc))),
+    vmul(planeNorm, planeDev)
+  ));
   const dirBall = vnorm(vsub(target, hands));
-  let dir = w > 0 ? vnorm(vlerp(dirKey, dirBall, w)) : dirKey;
+  let dir = w > 0 ? vnorm(vlerp(dirPlane, dirBall, w)) : dirPlane;
   let clubHead = vadd(hands, vmul(dir, club.L));
   if (clubHead[1] < 0.015 && w < 0.5) clubHead = [clubHead[0], 0.015, clubHead[2]];
   dir = vnorm(vsub(clubHead, hands));

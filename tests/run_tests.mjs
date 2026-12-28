@@ -52,7 +52,7 @@ assert.ok(html.includes('id="byronCanvas"'), "Expected AI Iron Byron simulator c
 assert.ok(html.includes('id="domHandSel"') && html.includes('id="domEyeSel"'), "Expected Dominant Hand & Eye biomechanics selectors");
 assert.ok(html.includes('id="byronCamSel"') && html.includes('id="byronLookSel"') && html.includes('width="720"'), "Expected 3D Byron camera/look controls and Retina 720 canvas");
 const swSrc = fs.readFileSync(path.join(root, "sw.js"), "utf8");
-assert.ok(swSrc.includes("swing-lab-v7"), "Expected sw.js cache bumped to swing-lab-v7");
+assert.ok(swSrc.includes("swing-lab-v8"), "Expected sw.js cache bumped to swing-lab-v8");
 
 // 6. Validate AI Iron Byron 3D kinematics (Perfect vs Fault vs Exaggerate + both cameras + both clubs)
 assert.equal(Object.keys(BYRON_FAULTS).length, 4);
@@ -61,6 +61,9 @@ const pFault = computeByronPose(0.58, "Slice / Push Right", "fault");
 const pExag = computeByronPose(0.58, "Slice / Push Right", "exaggerate");
 assert.ok(pFault.club.x > pPerf.club.x, "Slice fault must cast clubhead outward vs perfect");
 assert.ok(pExag.club.x < pPerf.club.x, "Exaggerate cure must drop clubhead deeper inside vs perfect");
+const pAddr = computeByronPose(0.0, "Slice / Push Right", "perfect");
+const pBack20 = computeByronPose(0.20, "Slice / Push Right", "perfect");
+assert.ok(pBack20.club.x < pAddr.club.x - 100, "Backswing must sweep wide backward away from target first, not forward");
 assert.equal(getSwingPhaseLabel(0.66), "5. IMPACT!");
 
 for (const cam of ["face_on", "dtl"]) {
