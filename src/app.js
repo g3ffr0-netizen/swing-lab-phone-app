@@ -366,7 +366,41 @@ const byronSim = new IronByronSim(byronCanvas);
 byronSim.swingSide = domProfile.swingSide;
 byronSim.clubType = clubSel.value;
 
+const FIND_MISS_KEYS = Object.keys(BYRON_FAULTS);
+let findMissActive = false;
+let findMissIdx = 0;
+let prevByronT = 0;
+
 function updateByronAdvice() {
+  if (findMissActive) {
+    const curMiss = FIND_MISS_KEYS[findMissIdx % FIND_MISS_KEYS.length];
+    byronSim.mode = "compare";
+    byronSim.missType = curMiss;
+    const info = BYRON_FAULTS[curMiss];
+    byronAdvice.innerHTML =
+      `<strong>🧭 Find My Miss (${findMissIdx + 1} of ${FIND_MISS_KEYS.length}): ${curMiss}</strong>${info.faultNote}` +
+      `<div style="margin-top:8px;display:flex;flex-wrap:wrap;gap:6px;">` +
+      `<button id="btnLockFoundMiss" class="btn btn-gold" style="min-height:36px;padding:6px 12px;font-size:12px;" type="button">🎯 That's My Miss — Show Me the Cure!</button>` +
+      `<button id="btnNextFindMiss" class="btn" style="min-height:36px;padding:6px 12px;font-size:12px;" type="button">Next Miss →</button>` +
+      `</div>`;
+    document.getElementById("btnLockFoundMiss").addEventListener("click", () => {
+      findMissActive = false;
+      missSel.value = curMiss;
+      byronModeSel.value = "exaggerate";
+      byronSim.mode = "exaggerate";
+      byronSim.missType = curMiss;
+      updateByronAdvice();
+      byronSim.draw();
+    });
+    document.getElementById("btnNextFindMiss").addEventListener("click", () => {
+      findMissIdx = (findMissIdx + 1) % FIND_MISS_KEYS.length;
+      byronSim.t = 0;
+      updateByronAdvice();
+      byronSim.draw();
+    });
+    return;
+  }
+
   const miss = BYRON_FAULTS[missSel.value] ? missSel.value : "Slice / Push Right";
   byronSim.missType = miss;
   const info = BYRON_FAULTS[miss];
@@ -375,15 +409,27 @@ function updateByronAdvice() {
   } else if (byronSim.mode === "compare") {
     byronAdvice.innerHTML = `<strong>🤖 AIron Brian — What's Going Wrong (${miss})</strong>${info.faultNote}<div style="margin-top:4px;color:#fde68a;"><strong>Tip:</strong> Switch dropdown above to <em>🔥 Exaggerate-the-Fix Drill</em> to see the cure!</div>`;
   } else {
-    byronAdvice.innerHTML = `<strong>🟢 Textbook AIron Brian</strong>Smooth 1-2 tempo back, hips bump slightly toward the target first, hit ball-then-grass, and hold a tall balanced finish!`;
+    byronAdvice.innerHTML = `<strong>🔍 Just Checking — Textbook AIron Brian (No Miss)</strong>Smooth 1-2 tempo back, wide trail elbow dropping into your front pocket, hit ball-then-grass (eyes 1" in front on irons), and hold a tall balanced finish!`;
   }
 }
 
 byronSim.onTick = (t) => {
   byronScrub.value = String(Math.round(t * 100));
+  if (findMissActive && t < prevByronT) {
+    findMissIdx = (findMissIdx + 1) % FIND_MISS_KEYS.length;
+    updateByronAdvice();
+  }
+  prevByronT = t;
 };
 byronModeSel.addEventListener("change", () => {
-  byronSim.mode = byronModeSel.value;
+  if (byronModeSel.value === "find_miss") {
+    findMissActive = true;
+    findMissIdx = 0;
+    byronSim.t = 0;
+  } else {
+    findMissActive = false;
+    byronSim.mode = byronModeSel.value;
+  }
   updateByronAdvice();
   byronSim.draw();
 });
@@ -400,6 +446,22 @@ clubSel.addEventListener("change", () => {
   byronSim.draw();
 });
 missSel.addEventListener("change", () => {
+  if (missSel.value === "Just Checking (No Specific Miss)") {
+    findMissActive = false;
+    byronModeSel.value = "perfect";
+    byronSim.mode = "perfect";
+  } else if (missSel.value === "Find My Miss (Not Sure Yet)") {
+    findMissActive = true;
+    findMissIdx = 0;
+    byronModeSel.value = "find_miss";
+    byronSim.t = 0;
+  } else {
+    findMissActive = false;
+    if (byronModeSel.value === "find_miss" || byronModeSel.value === "perfect") {
+      byronModeSel.value = "compare";
+      byronSim.mode = "compare";
+    }
+  }
   updateByronAdvice();
   byronSim.draw();
 });

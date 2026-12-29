@@ -54,7 +54,8 @@ assert.ok(html.includes('id="domHandSel"') && html.includes('id="domEyeSel"'), "
 assert.ok(html.includes('id="byronCamSel"') && html.includes('id="byronLookSel"') && html.includes('width="720"'), "Expected 3D AIron Brian camera/look controls and Retina 720 canvas");
 assert.ok(html.includes("AIron Brian") && !/Iron Byron/i.test(html), "Expected AIron Brian branding with zero Iron Byron trademark text in index.html");
 const swSrc = fs.readFileSync(path.join(root, "sw.js"), "utf8");
-assert.ok(swSrc.includes("swing-lab-v12") && swSrc.includes("./src/mind-coach.js"), "Expected sw.js cache bumped to swing-lab-v12 with mind-coach.js");
+assert.ok(swSrc.includes("swing-lab-v13") && swSrc.includes("./src/mind-coach.js"), "Expected sw.js cache bumped to swing-lab-v13 with mind-coach.js");
+assert.ok(html.includes("Just Checking (No Specific Miss)") && html.includes('value="find_miss"'), "Expected Just Checking and Find My Miss options");
 
 // 6. Validate AI Iron Byron 3D kinematics (Perfect vs Fault vs Exaggerate + both cameras + both clubs)
 assert.equal(Object.keys(BYRON_FAULTS).length, 4);

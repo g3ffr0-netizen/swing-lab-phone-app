@@ -117,6 +117,16 @@ export async function analyzeSwingPlainEnglish({ club, miss, levelName, notes = 
       feel: "Stay in your posture until your trail shoulder taps your chin on the way through.",
       drill: "Hit 5 smooth 75% swings holding your eyes on the grass spot for a full beat after impact.",
     },
+    "Just Checking (No Specific Miss)": {
+      fix: "Your baseline checkup: keep a smooth 1-2 tempo, wide trail elbow at the top dropping into your front pocket, and eyes 1 inch in front on irons.",
+      feel: "Balanced, unhurried swing finishing tall with your chest facing the target.",
+      drill: "Hit 5 crisp 80% swings focusing purely on centre-face contact and a 2-second held finish.",
+    },
+    "Find My Miss (Not Sure Yet)": {
+      fix: "Watch AIron Brian's 🧭 Find My Miss mode below — spot which of the 4 red swings matches your ball flight, then tap 'That's My Miss'!",
+      feel: "Notice where your club brushes the turf (behind the ball = fat; missing the grass = thin; cutting across = slice).",
+      drill: "Hit 5 balls watching only whether the ball starts left/right and whether you hit grass before or after the ball.",
+    },
   };
 
   const f = fixes[miss] || {

@@ -17,7 +17,7 @@
     <div class="brand-row">
       <div>
         <div class="brand-title">⛳ Swing Lab — Plain-English Golf Coach</div>
-        <div class="brand-sub" id="activeLevelSub">v11 · 🏌️ AIron Brian 3D · 🧠 Mind Coach &amp; Box Breathing · Video Trimmer</div>
+        <div class="brand-sub" id="activeLevelSub">v13 · 🏌️ AIron Brian 3D · 🧭 Find My Miss &amp; Just Checking · 🧠 Mind Coach</div>
       </div>
       <button id="btnOpenSettings" class="pill-btn" type="button">⚙️ AI Key / Locker</button>
     </div>
@@ -71,7 +71,9 @@
         <div class="field">
           <label for="missSel">Usual Miss</label>
           <select id="missSel">
-            <option>Slice / Push Right</option>
+            <option>Just Checking (No Specific Miss)</option>
+            <option>Find My Miss (Not Sure Yet)</option>
+            <option selected>Slice / Push Right</option>
             <option>Hook / Pull Left</option>
             <option>Fat / Chunky</option>
             <option>Thin / Topped</option>
@@ -122,14 +124,15 @@
     <!-- 🤖 AIRON BRIAN SWING SIMULATOR & EXAGGERATION CURE -->
     <div class="card">
       <div class="brand-row">
-        <h2 class="section-title">🤖 AIron Brian (Perfect vs. Your Miss)</h2>
-        <select id="byronModeSel" style="width:auto;min-width:170px;">
+        <h2 class="section-title">🤖 AIron Brian (3D Swing Simulator)</h2>
+        <select id="byronModeSel" style="width:auto;min-width:185px;">
+          <option value="perfect">🔍 Just Checking (No Miss)</option>
+          <option value="find_miss">🧭 Find My Miss (Auto-Cycle)</option>
           <option value="compare" selected>🟢 Perfect vs 🔴 Your Miss</option>
           <option value="exaggerate">🔥 Exaggerate-the-Fix Drill</option>
-          <option value="perfect">🟢 Textbook AIron Brian Only</option>
         </select>
       </div>
-      <p class="hint">Watch <strong>AIron Brian</strong> act out your exact miss overlaid on his textbook swing — then flip to <strong>🔥 Exaggerate-the-Fix</strong> to feel the cure!</p>
+      <p class="hint">Pick <strong>🔍 Just Checking</strong> for a clean textbook swing, <strong>🧭 Find My Miss</strong> to watch all 4 common misses one-by-one, or <strong>🔥 Exaggerate-the-Fix</strong> to feel the cure!</p>
 
       <div class="grid-2" style="margin-bottom:2px;">
         <div class="field">
