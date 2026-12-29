@@ -731,6 +731,79 @@ document.getElementById("btnOpenBeginnerGuide").addEventListener("click", () => 
 document.getElementById("btnCloseGuideTop").addEventListener("click", () => beginnerGuideModal.classList.remove("open"));
 document.getElementById("btnCloseGuideBot").addEventListener("click", () => beginnerGuideModal.classList.remove("open"));
 
+// 📤 1-Tap Share Swing Lab & 💬 Beta Tester Feedback
+document.getElementById("btnShareSwing").addEventListener("click", async () => {
+  const url = window.location.href;
+  const text = "Check out Swing Lab — From Hacker to Scratch (free offline golf coach for iPhone & Android)! Has 3D AIron Brian, Video Trimmer, Tricky Lies, Practice Proof & Mind Coach:";
+  try {
+    if (navigator.share) {
+      await navigator.share({ title: "⛳ Swing Lab — From Hacker to Scratch", text, url });
+      swingStatus.textContent = "✅ Shared Swing Lab with a golf mate!";
+      return;
+    }
+  } catch (err) {
+    if (err && err.name === "AbortError") return;
+  }
+  try {
+    await navigator.clipboard.writeText(`${text} ${url}`);
+    swingStatus.textContent = "✅ Swing Lab link copied — paste it into any text or chat!";
+  } catch (_) {
+    swingStatus.textContent = `Share link: ${url}`;
+  }
+});
+
+const swingFeedbackModal = document.getElementById("swingFeedbackModal");
+const swFbNote = document.getElementById("swFbNote");
+const swFbStatus = document.getElementById("swFbStatus");
+let selectedSwFbRate = "🔥 Love It!";
+
+document.querySelectorAll(".sw-fb-rate").forEach((btn) => {
+  btn.addEventListener("click", () => {
+    selectedSwFbRate = btn.dataset.rate;
+    document.querySelectorAll(".sw-fb-rate").forEach((b) => {
+      b.style.borderColor = b === btn ? "#fde68a" : "";
+      b.style.background = b === btn ? "rgba(245,158,11,0.28)" : "";
+    });
+  });
+});
+
+function buildSwingFeedbackText() {
+  const note = swFbNote.value.trim() || "(No extra notes)";
+  return `⛳ Swing Lab Beta Feedback\nRating: ${selectedSwFbRate}\nNotes: ${note}\nApp: ${window.location.href}`;
+}
+
+document.getElementById("btnOpenSwingFeedback").addEventListener("click", () => {
+  swFbStatus.textContent = "";
+  swingFeedbackModal.classList.add("open");
+});
+document.getElementById("btnCloseSwingFb").addEventListener("click", () => swingFeedbackModal.classList.remove("open"));
+document.getElementById("btnSendSwFb").addEventListener("click", async () => {
+  const text = buildSwingFeedbackText();
+  try {
+    if (navigator.share) {
+      await navigator.share({ title: "Swing Lab Beta Feedback", text });
+      swFbStatus.textContent = "✅ Thanks heaps for sending your feedback!";
+      return;
+    }
+  } catch (err) {
+    if (err && err.name === "AbortError") return;
+  }
+  try {
+    await navigator.clipboard.writeText(text);
+    swFbStatus.textContent = "✅ Feedback copied — paste straight into your message reply!";
+  } catch (_) {
+    swFbStatus.textContent = "Copy your note above and text it straight back — cheers!";
+  }
+});
+document.getElementById("btnCopySwFb").addEventListener("click", async () => {
+  try {
+    await navigator.clipboard.writeText(buildSwingFeedbackText());
+    swFbStatus.textContent = "✅ Copied! Paste straight into a text or chat reply!";
+  } catch (_) {
+    swFbStatus.textContent = "Select and copy your note above — cheers!";
+  }
+});
+
 // Settings Modal
 const settingsModal = document.getElementById("settingsModal");
 const geminiKeyIn = document.getElementById("geminiKeyIn");

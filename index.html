@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#10b981" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <title>Swing Lab — Plain-English Golf Coach</title>
+  <title>Swing Lab — From Hacker to Scratch</title>
   <link rel="manifest" href="manifest.webmanifest" />
   <link rel="icon" href="assets/icon.svg" type="image/svg+xml" />
   <link rel="stylesheet" href="src/styles.css" />
@@ -16,8 +16,8 @@
   <header class="topbar">
     <div class="brand-row">
       <div>
-        <div class="brand-title">⛳ Swing Lab — Plain-English Golf Coach</div>
-        <div class="brand-sub" id="activeLevelSub">v14 · 📖 Beginner's Guide · 🏌️ AIron Brian 3D · 🧠 Mind Coach</div>
+        <div class="brand-title">⛳ Swing Lab — From Hacker to Scratch</div>
+        <div class="brand-sub" id="activeLevelSub">v15 · 📖 Beginner's Guide · 🏌️ AIron Brian 3D · 🧠 Mind Coach · Free Beta</div>
       </div>
       <button id="btnOpenSettings" class="pill-btn" type="button">⚙️ AI Key / Locker</button>
     </div>
@@ -49,7 +49,11 @@
       </div>
     </div>
     <div id="domProfileCue" class="rule-pill" style="padding:8px 10px;font-size:12px;"></div>
-    <button id="btnOpenBeginnerGuide" class="btn btn-gold" style="width:100%;min-height:42px;padding:8px 12px;font-size:13px;" type="button">📖 Beginner's First-Time Golf Guide (Grip · Swing · Etiquette · Mind)</button>
+    <div class="btn-row" style="gap:6px;">
+      <button id="btnOpenBeginnerGuide" class="btn btn-gold" style="flex:2;min-height:42px;padding:8px 10px;font-size:12.5px;" type="button">📖 Beginner's Guide (Grip · Swing · Mind)</button>
+      <button id="btnShareSwing" class="btn btn-primary" style="flex:1;min-height:42px;padding:8px 8px;font-size:12.5px;" type="button">📤 Share</button>
+      <button id="btnOpenSwingFeedback" class="btn" style="flex:1;min-height:42px;padding:8px 8px;font-size:12.5px;border-color:#6ee7b7;color:#a7f3d0;" type="button">💬 Feedback</button>
+    </div>
   </header>
 
   <!-- TAB 1: FULL SWING (5-SECOND VIDEO COACH) -->
@@ -393,6 +397,31 @@
     <p class="hint">Built the way top <strong>PGA beginner coaches</strong> teach — from the green backward, blending bare-minimum mechanics, day-one mind coaching, and zero-awkwardness course etiquette!</p>
     <div id="beginnerGuideBody" style="display:flex;flex-direction:column;gap:10px;"></div>
     <button id="btnCloseGuideBot" class="btn btn-primary" type="button">Got It — Let's Go Play Golf!</button>
+  </div>
+</div>
+
+<!-- 💬 SWING LAB BETA TESTER FEEDBACK MODAL -->
+<div id="swingFeedbackModal" class="modal-backdrop">
+  <div class="modal-box">
+    <div class="brand-row">
+      <h3 class="section-title">💬 Beta Tester Feedback</h3>
+      <button id="btnCloseSwingFb" class="btn" style="min-height:36px;padding:6px 12px;" type="button">✕</button>
+    </div>
+    <p class="hint">Thanks for testing <strong>Swing Lab — From Hacker to Scratch (Free Beta)</strong>! Tap a rating, jot down what helped most or what felt confusing, and send it straight back!</p>
+    <div class="btn-row">
+      <button class="btn sw-fb-rate" data-rate="🔥 Love It!" type="button" style="flex:1;min-height:40px;padding:6px;">🔥 Love It!</button>
+      <button class="btn sw-fb-rate" data-rate="👍 Useful" type="button" style="flex:1;min-height:40px;padding:6px;">👍 Useful</button>
+      <button class="btn sw-fb-rate" data-rate="🤔 Found a Quirk" type="button" style="flex:1;min-height:40px;padding:6px;">🤔 Quirk</button>
+    </div>
+    <div class="field">
+      <label for="swFbNote">Best feature — or anything we can make better?</label>
+      <textarea id="swFbNote" rows="3" placeholder="e.g., Loved AIron Brian DTL view & Mind Coach! Phone: iPhone / Android..."></textarea>
+    </div>
+    <div class="btn-row">
+      <button id="btnSendSwFb" class="btn btn-primary" type="button" style="flex:1;">📤 Text / Share Feedback</button>
+      <button id="btnCopySwFb" class="btn btn-gold" type="button" style="flex:1;">📋 Copy to Paste</button>
+    </div>
+    <div id="swFbStatus" class="status-bar"></div>
   </div>
 </div>
 
