@@ -3,6 +3,7 @@ import {
   SIMPLE_TRICKY_LIES,
   SHORT_GAME_DRILLS,
   PRACTICE_REALITY_TIERS,
+  BEGINNER_COACH_GUIDE,
 } from "./golf-data.js";
 import {
   loadTrackerData,
@@ -283,6 +284,7 @@ renderMindGuide();
 initRoutineBuilder();
 syncRoutineToggleUi();
 renderMindTracker();
+renderBeginnerGuide();
     swingStatus.textContent = "✅ Saved to your offline Swings Locker! Hit 5 balls, then upload Swing #2!";
   } catch (err) {
     swingStatus.textContent = "Coach error: " + err.message;
@@ -598,6 +600,7 @@ function renderMindTracker() {
       if (entry) pendingUsedRoutine = entry.usedRoutine;
       syncRoutineToggleUi();
       renderMindTracker();
+renderBeginnerGuide();
     });
     holeStrip.appendChild(btn);
   }
@@ -619,6 +622,7 @@ document.querySelectorAll(".result-btn").forEach((btn) => {
     pendingUsedRoutine = true;
     syncRoutineToggleUi();
     renderMindTracker();
+renderBeginnerGuide();
   });
 });
 
@@ -634,6 +638,7 @@ document.getElementById("btnSaveMindRound").addEventListener("click", () => {
   activeHoleNum = 1;
   saveMindData(mindData);
   renderMindTracker();
+renderBeginnerGuide();
   mindTrackerStatus.textContent = `✅ Saved ${cnt} holes into your Lifetime Mental Proof (${mindData.historyHoles.length} total holes tracked)!`;
 });
 
@@ -642,6 +647,7 @@ document.getElementById("btnResetMindRound").addEventListener("click", () => {
   activeHoleNum = 1;
   saveMindData(mindData);
   renderMindTracker();
+renderBeginnerGuide();
   mindTrackerStatus.textContent = "Current round cleared — ready for Hole 1!";
 });
 
@@ -685,6 +691,46 @@ btnBreath.addEventListener("click", () => {
   breathTimer = setInterval(tick, 1000);
 });
 
+// 📖 Beginner's First-Time Golf Coach Guide Modal
+const beginnerGuideModal = document.getElementById("beginnerGuideModal");
+const beginnerGuideBody = document.getElementById("beginnerGuideBody");
+
+function renderBeginnerGuide() {
+  beginnerGuideBody.innerHTML = BEGINNER_COACH_GUIDE.map(
+    (sec) =>
+      `<div class="rule-pill" style="display:flex;flex-direction:column;gap:6px;padding:12px;">` +
+      `<strong style="color:#fde68a;font-size:14px;">${sec.title}</strong>` +
+      `<div style="font-size:11px;color:#6ee7b7;font-weight:700;">${sec.badge}</div>` +
+      sec.bullets.map((b) => `<div style="font-size:12.5px;line-height:1.48;">• ${b}</div>`).join("") +
+      (sec.jumpTab
+        ? `<button class="btn btn-primary" data-bg-jump="${sec.jumpTab}" data-bg-mode="${sec.jumpMode || ""}" style="margin-top:4px;min-height:36px;padding:6px 12px;font-size:12px;" type="button">${sec.jumpLabel}</button>`
+        : "") +
+      `</div>`
+  ).join("");
+
+  beginnerGuideBody.querySelectorAll("[data-bg-jump]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const tabId = btn.dataset.bgJump;
+      const mode = btn.dataset.bgMode;
+      beginnerGuideModal.classList.remove("open");
+      document.querySelectorAll(".nav-btn").forEach((x) => x.classList.toggle("active", x.dataset.tab === tabId));
+      document.querySelectorAll(".tab-panel").forEach((p) => p.classList.toggle("active", p.id === tabId));
+      if (mode === "perfect") {
+        findMissActive = false;
+        byronModeSel.value = "perfect";
+        byronSim.mode = "perfect";
+        updateByronAdvice();
+        byronSim.draw();
+      }
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    });
+  });
+}
+
+document.getElementById("btnOpenBeginnerGuide").addEventListener("click", () => beginnerGuideModal.classList.add("open"));
+document.getElementById("btnCloseGuideTop").addEventListener("click", () => beginnerGuideModal.classList.remove("open"));
+document.getElementById("btnCloseGuideBot").addEventListener("click", () => beginnerGuideModal.classList.remove("open"));
+
 // Settings Modal
 const settingsModal = document.getElementById("settingsModal");
 const geminiKeyIn = document.getElementById("geminiKeyIn");
@@ -709,6 +755,7 @@ renderMindGuide();
 initRoutineBuilder();
 syncRoutineToggleUi();
 renderMindTracker();
+renderBeginnerGuide();
 
 if ("serviceWorker" in navigator) {
   navigator.serviceWorker.register("./sw.js").catch(() => {});

@@ -17,7 +17,7 @@
     <div class="brand-row">
       <div>
         <div class="brand-title">⛳ Swing Lab — Plain-English Golf Coach</div>
-        <div class="brand-sub" id="activeLevelSub">v13 · 🏌️ AIron Brian 3D · 🧭 Find My Miss &amp; Just Checking · 🧠 Mind Coach</div>
+        <div class="brand-sub" id="activeLevelSub">v14 · 📖 Beginner's Guide · 🏌️ AIron Brian 3D · 🧠 Mind Coach</div>
       </div>
       <button id="btnOpenSettings" class="pill-btn" type="button">⚙️ AI Key / Locker</button>
     </div>
@@ -49,6 +49,7 @@
       </div>
     </div>
     <div id="domProfileCue" class="rule-pill" style="padding:8px 10px;font-size:12px;"></div>
+    <button id="btnOpenBeginnerGuide" class="btn btn-gold" style="width:100%;min-height:42px;padding:8px 12px;font-size:13px;" type="button">📖 Beginner's First-Time Golf Guide (Grip · Swing · Etiquette · Mind)</button>
   </header>
 
   <!-- TAB 1: FULL SWING (5-SECOND VIDEO COACH) -->
@@ -381,6 +382,19 @@
   <button class="nav-btn" data-tab="tab-short" type="button"><span class="ico">⛳</span>Short Game</button>
   <button class="nav-btn" data-tab="tab-mind" type="button"><span class="ico">🧠</span>Mind</button>
 </nav>
+
+<!-- 📖 BEGINNER'S FIRST-TIME GOLF COACH GUIDE MODAL -->
+<div id="beginnerGuideModal" class="modal-backdrop">
+  <div class="modal-box" style="max-width:560px;max-height:88vh;overflow-y:auto;">
+    <div class="brand-row">
+      <h3 class="section-title">📖 Beginner's First-Time Golf Guide</h3>
+      <button id="btnCloseGuideTop" class="btn" style="min-height:36px;padding:6px 12px;" type="button">✕</button>
+    </div>
+    <p class="hint">Built the way top <strong>PGA beginner coaches</strong> teach — from the green backward, blending bare-minimum mechanics, day-one mind coaching, and zero-awkwardness course etiquette!</p>
+    <div id="beginnerGuideBody" style="display:flex;flex-direction:column;gap:10px;"></div>
+    <button id="btnCloseGuideBot" class="btn btn-primary" type="button">Got It — Let's Go Play Golf!</button>
+  </div>
+</div>
 
 <div id="settingsModal" class="modal-backdrop">
   <div class="modal-box">
