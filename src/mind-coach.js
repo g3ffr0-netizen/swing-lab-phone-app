@@ -20,21 +20,21 @@ export const MIND_COACH_BENEFITS = [
     detail: "Tour pros don't try to kill nerves — they accept butterflies and anchor into the exact same 15-second rhythm they use on every single shot.",
   },
   {
-    title: "4. Brings Your Range Swing to the Course",
-    detail: "Even 1% doubt over the ball tightens your forearms and ruins tempo. Full commitment to one club and one small target frees up your real swing.",
+    title: "4. One 3-Word Anchor Keeps Golf Fun",
+    detail: "Everyone has to build their own simple cue from training (like 'Coil → Finish → Hold'). Even one simple rhythm keeps everything from going out the window under pressure so the fun never stops.",
   },
 ];
 
 export const ROUTINE_BOXES = [
   {
     box: "Step 1 · 🧠 PLAN ZONE (Behind the Ball)",
-    when: "Decision Zone — Logic ON",
-    steps: "Check wind, lie, and safe miss. Pick your club and the SMALLEST target you can see (a tree branch, not just 'the fairway'). Take 1 smooth rehearsal swing. Once you step past the ball, decision time is OVER.",
+    when: "Decision Zone — Smart Safe Target",
+    steps: "Check wind, lie, and where the trouble is. Aim for the BIGGEST safe landing zone — centre of the green for starters (never sucker pins!) so your normal miss still stays playable. Take 1 smooth rehearsal swing, then decision time is OVER.",
   },
   {
     box: "Step 2 · 🎯 SWING ZONE (Over the Ball)",
     when: "Execution Zone — Logic OFF, Athlete ON",
-    steps: "Walk in with zero doubt. One calm look at your target, lock your eyes on your spot (like 1 inch in front of the ball on irons), hold JUST ONE simple feel cue, exhale softly, and swing!",
+    steps: "Walk in with zero doubt. Hold JUST ONE simple rhythm from training — e.g. 'Coil (feel the stretch) → Finish → Hold' — and let the ball simply get in the way on your trip to a balanced finish!",
   },
   {
     box: "Step 3 · 🧹 RESET ZONE (After the Shot)",
@@ -45,18 +45,18 @@ export const ROUTINE_BOXES = [
 
 export const ROUTINE_OPTIONS = {
   think: [
-    "Pick smallest target + 1 smooth practice swing",
-    "1 slow 4-4-4-4 Box Breath behind the ball + pick target",
-    "Check wind & safe miss + commit 100% to club",
-    "Picture the exact ball flight curve behind the ball",
+    "Aim for biggest safe zone (centre of green, never the pin) + 1 smooth swing",
+    "Check trouble & aim away from bunkers/water + commit 100% to club",
+    "1 slow 4-4-4-4 Box Breath behind the ball + pick safe landing spot",
+    "Picture a relaxed smooth arc to the fat side of the green",
     "Deep breath behind ball + choose smart conservative play",
   ],
   play: [
+    "Coil (feel the stretch) → Finish (ball gets in the way) → Hold",
+    "Turn back wide → gravity drops hands → whip to balanced finish",
     "Eyes 1 inch in front of ball (irons) + smooth 1-2 tempo",
-    "Wide trail elbow at top → drop into front pocket",
-    "Target focus only — zero swing mechanics over the ball",
     "Light grip (4/10) + hold a tall balanced finish",
-    "Soft exhale at address + trust the swing",
+    "Soft exhale at address + trust your own 3-word rhythm",
   ],
   memory: [
     "Club clicks in bag = shot is erased (10-second rule)",

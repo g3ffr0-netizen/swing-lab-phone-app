@@ -200,10 +200,10 @@ export const BEGINNER_COACH_GUIDE = [
     badge: "2–3 Relaxed Range Sessions Before Your First Course Round",
     bullets: [
       "<strong>Why Driving Range First:</strong> Flat mat, zero pressure, nobody waiting behind you. Bring just a <strong>7-iron, Pitching Wedge & Putter</strong> at first (leave the Driver in the bag until contact feels natural!).",
-      "<strong>1. Setup:</strong> Athletic hip hinge; on irons, lock your eyes <strong>1 inch (2.5 cm) in front of the ball</strong> so you strike ball first, grass second.",
-      "<strong>2. Take It Back to the Top:</strong> Lift/hinge your wrists smoothly up while turning your chest 90° — let your trail elbow stay comfortably wide (don't pin it tightly against your ribs).",
-      "<strong>3. Start the Downswing:</strong> Bump your front hip gently toward the target and drop your trail elbow smoothly into your front pocket.",
-      "<strong>4. Balanced Finish:</strong> Swing at a <strong>smooth 70% tempo</strong> ('1–2 back, 3 through'), let your trail heel lift freely up onto the toe, chest facing the target, and hold your balance for 2 full seconds!",
+      "<strong>1. Setup &amp; Safe Aim:</strong> Light grip + athletic hip hinge, and always aim for the <strong>biggest safe zone (centre of the green — never sucker pins!)</strong>. On irons, rest your eyes 1 inch in front of the ball.",
+      "<strong>2. Coil (Feel the Stretch):</strong> Turn your chest back smoothly with a wide arc and a bit of trail-arm separation at the top — if you don't feel a slight stretch in your coil, you rushed it!",
+      "<strong>3. Gravity Drop &amp; Turn Through:</strong> Zero hand manipulation — start turning back toward the target, let gravity drop your hands &amp; trail elbow into the pocket, and centrifugal force whips the clubhead right through the ball.",
+      "<strong>4. Finish &amp; Hold:</strong> Let the ball simply get in the way on your trip to a tall, balanced finish — trail heel up, chest facing the target, and <strong>Hold</strong> for 2 seconds!",
     ],
     jumpTab: "tab-swing",
     jumpMode: "perfect",
@@ -214,7 +214,7 @@ export const BEGINNER_COACH_GUIDE = [
     title: "🧠 Step 4 · Day-1 Mind Coaching (Build Pro Habits Early)",
     badge: "Combine Physical + Mental From Shot #1",
     bullets: [
-      "<strong>One Thought Only Over the Ball:</strong> Never juggle 4 swing tips at once — pick <strong>ONE</strong> simple feel cue (like <em>'smooth 1–2 tempo'</em> or <em>'eyes 1 inch in front'</em>).",
+      "<strong>Build Your Own 3-Word Swing Anchor:</strong> Never juggle 10 mechanics — pick <strong>ONE</strong> simple rhythm from training (like <em>'Coil → Finish → Hold'</em>) so everything stays calm and golf stays fun!",
       "<strong>The 3-Step Routine:</strong> Decide behind the ball (<strong>Plan Zone</strong>) → Trust and swing over the ball (<strong>Swing Zone</strong>) → Reset in 10 seconds when the club clicks back in the bag (<strong>Reset Zone</strong>).",
       "<strong>4-4-4-4 Box Breathing for Nerves:</strong> Nervous on the 1st tee or in front of strangers? Do 2 slow box breaths behind the ball — drops heart rate and softens tight hands in under 30 seconds!",
     ],
