@@ -105,25 +105,26 @@ function clubSpecs(clubType = "7-Iron") {
   return { name: "7-Iron", L: 0.94, half: 0.20, isDriver: false, ballFwd: -0.04, teeY: 0.021, carryM: 152, dist3D: 26, apex3D: 4.7, bounceH: 0.30, bounceFwd: 2.4 };
 }
 
-// ---------- timing keyframes (t in [0,1]; impact at 0.66) ----------
+// ---------- timing keyframes (t in [0,1]; impact at 0.665, post-impact extension 0.74, relaxed finish 0.94..1.00) ----------
 const K = {
-  hipTurn: [[0, 0], [0.10, 0], [0.40, -42], [0.66, 36], [0.85, 68], [1, 82]],
-  shoulderTurn: [[0, 0], [0.10, 0], [0.40, -92], [0.66, 6], [0.85, 82], [1, 102]],
-  hipShift: [[0, 0], [0.10, 0], [0.40, -0.05], [0.66, 0.09], [1, 0.17]],
-  hinge: [[0, 28], [0.40, 29], [0.66, 26], [0.85, 14], [1, 7]],
-  tilt: [[0, 5], [0.40, 8], [0.66, 13], [0.85, 8], [1, 4]],
-  trailHeel: [[0, 0], [0.62, 0], [0.80, 0.06], [1, 0.12]],
+  hipTurn: [[0, 0], [0.10, 0], [0.40, -42], [0.56, 4], [0.665, 36], [0.75, 56], [0.87, 74], [1, 82]],
+  shoulderTurn: [[0, 0], [0.10, 0], [0.40, -92], [0.56, -42], [0.665, 8], [0.75, 48], [0.87, 86], [1, 100]],
+  hipShift: [[0, 0], [0.10, 0], [0.40, -0.05], [0.56, 0.03], [0.665, 0.09], [0.76, 0.13], [0.90, 0.16], [1, 0.17]],
+  hinge: [[0, 28], [0.40, 29], [0.665, 26], [0.75, 22], [0.87, 13], [1, 8]],
+  tilt: [[0, 5], [0.40, 8], [0.665, 12], [0.75, 11], [0.87, 7], [1, 4]],
+  trailHeel: [[0, 0], [0.62, 0], [0.75, 0.04], [0.87, 0.09], [1, 0.12]],
   leadHeel: [[0, 0], [0.10, 0], [0.40, 0.035], [0.55, 0]],
-  pelvisZ: [[0, -0.08], [0.66, -0.06], [1, 0.0]],
-  pelvisY: [[0, 0.90], [0.40, 0.90], [0.66, 0.90], [1, 0.93]],
-  // True Hogan-plane double-pendulum angles (rad): 0 = down at ball, negative = backswing (-X), positive = follow-through (+X)
+  pelvisZ: [[0, -0.08], [0.665, -0.06], [0.82, -0.02], [1, 0.0]],
+  pelvisY: [[0, 0.90], [0.40, 0.90], [0.665, 0.90], [0.78, 0.91], [1, 0.93]],
+  // True Hogan-plane double-pendulum angles (rad): 0 = down at ball, negative = backswing (-X),
+  // smooth post-impact extension through t=0.74..0.78 before folding softly into Tour finish
   handArc: [
-    [0.00, 0.00], [0.08, 0.00], [0.20, -0.78], [0.30, -1.58], [0.40, -2.32],
-    [0.50, -1.42], [0.58, -0.58], [0.66, 0.08], [0.74, 0.95], [0.85, 1.85], [0.96, 2.38], [1.00, 2.40],
+    [0.00, 0.00], [0.08, 0.00], [0.20, -0.78], [0.30, -1.58], [0.40, -2.30],
+    [0.50, -1.42], [0.58, -0.62], [0.665, 0.06], [0.74, 0.72], [0.82, 1.42], [0.91, 2.04], [1.00, 2.28],
   ],
   clubArc: [
-    [0.00, 0.00], [0.08, 0.00], [0.20, -1.42], [0.30, -2.80], [0.40, -4.18],
-    [0.50, -2.85], [0.58, -1.48], [0.66, 0.00], [0.74, 1.48], [0.85, 2.90], [0.96, 4.10], [1.00, 4.18],
+    [0.00, 0.00], [0.08, 0.00], [0.20, -1.42], [0.30, -2.80], [0.40, -4.16],
+    [0.50, -2.82], [0.58, -1.36], [0.665, 0.00], [0.74, 1.08], [0.82, 2.24], [0.91, 3.40], [1.00, 3.92],
   ],
 };
 
@@ -227,7 +228,7 @@ export function computeByronPose(t, missType = "Slice / Push Right", variant = "
         shTurn -= 10 * ds; hipTurn += 8 * ds; hipShift += 0.04 * imp;
         planeDev -= 0.28 * ds; // deep inside slot!
         handArc -= 0.16 * ds;
-        clubArc -= 0.36 * ds; // retained lag
+        clubArc -= 0.22 * ds; // retained lag inside slot
       }
     } else if (missType === "Hook / Pull Left") {
       if (isF) {
@@ -283,40 +284,57 @@ export function computeByronPose(t, missType = "Slice / Push Right", variant = "
   const planeNorm = vnorm(vcross(planeDown, planeTarget)); // + = steep/over-the-top (+Y, +Z), - = shallow/inside (-Y, -Z)
 
   const handRadius = 0.50;
+  // Post-impact extension reach: both arms extend cleanly toward target (t ~ 0.67..0.79) before folding into Tour finish
+  const extBlend = smoothstep(0.65, 0.74, t) * (1 - smoothstep(0.79, 0.92, t));
+  const effHandRadius = handRadius + 0.045 * extBlend;
   const handDir = vnorm(vadd(
     vadd(vmul(planeDown, Math.cos(handArc)), vmul(planeTarget, Math.sin(handArc))),
     vmul(planeNorm, planeDev * 0.45)
   ));
-  let hands = vadd(pivot, vmul(handDir, handRadius));
+  let hands = vadd(pivot, vmul(handDir, effHandRadius));
   if (isF && missType === "Thin / Topped") hands = vadd(hands, [0, 0.06 * ds, 0]);
 
-  const wAddr = 1 - smoothstep(0.05, 0.12, t);
-  const wImp = smoothstep(0.60, 0.65, t) * (1 - smoothstep(0.68, 0.73, t));
-  const w = Math.max(wAddr, wImp);
-  const target = vadd(ball, wImp >= wAddr ? impactOff : [0, 0, 0]);
-  if (w > 0) {
-    const toBall = vsub(target, hands);
+  const wAddr = 1 - smoothstep(0.04, 0.15, t);
+  // Wide, smooth bell centered at impact (t = 0.665) for velocity-preserving height/depth alignment
+  // (NEVER pins club angle to stationary ball, so clubhead peaks smoothly right through impact with zero brake/snap!)
+  const impBell = Math.exp(-Math.pow((t - 0.665) / 0.13, 2));
+  const target = vadd(ball, impBell > wAddr ? impactOff : [0, 0, 0]);
+
+  if (wAddr > 0) {
+    const toBall = vsub(ball, hands);
     const d = vlen(toBall) || 1;
-    const fixed = vsub(target, vmul(toBall, club.L / d));
-    hands = vlerp(hands, fixed, w * 0.85);
+    const fixed = vsub(ball, vmul(toBall, club.L / d));
+    hands = vlerp(hands, fixed, wAddr * 0.85);
+  } else if (impBell > 0.01) {
+    // Shift hands smoothly by the exact constant offset so planeDown * L meets target at t = 0.665 without killing club speed
+    const idealImpHands = vsub(target, vmul(planeDown, club.L));
+    const corrY = (idealImpHands[1] - hands[1]) * 0.65;
+    const corrZ = (idealImpHands[2] - hands[2]) * 0.75;
+    hands = vadd(hands, [0, corrY * impBell, corrZ * impBell]);
   }
-  // keep lead arm within physical reach
+
+  // Keep both arms smoothly within physical reach (avoids elbow IK singularity flip at extension)
   const toH = vsub(hands, shL);
   const reach = vlen(toH);
-  if (reach > 0.585) hands = vadd(shL, vmul(toH, 0.585 / reach));
+  if (reach > 0.575) hands = vadd(shL, vmul(toH, 0.575 / reach));
 
-  const elbowL = solveTwoBoneIK(shL, hands, 0.31, 0.29, vnorm(vadd(vmul(fr.l, 0.3), vadd(vmul(spine, -0.2), vmul(fr.f, -0.5))))).joint;
-  const elbowR = solveTwoBoneIK(shR, hands, 0.31, 0.29, vnorm(vadd(vmul(fr.l, -0.3), vadd(vmul(spine, -0.5), vmul(fr.f, -0.4))))).joint;
+  // Stable elbow pole vectors blended smoothly across impact so elbows never flip suddenly
+  const poleL = vnorm(vadd(vmul(fr.l, 0.25), vadd(vmul(spine, -0.35), vmul(fr.f, -0.55))));
+  const poleR = vnorm(vadd(vmul(fr.l, -0.25), vadd(vmul(spine, -0.55), vmul(fr.f, -0.45))));
+  const elbowL = solveTwoBoneIK(shL, hands, 0.31, 0.29, poleL).joint;
+  const elbowR = solveTwoBoneIK(shR, hands, 0.31, 0.29, poleR).joint;
 
-  // Club shaft sweeps full circular 360-degree arc on Hogan's plane (back -> up -> over -> down -> impact -> finish!)
+  // Club shaft sweeps full circular 360-degree arc on Hogan's plane (back -> up -> over -> down -> impact -> extension -> finish!)
   const dirPlane = vnorm(vadd(
     vadd(vmul(planeDown, Math.cos(clubArc)), vmul(planeTarget, Math.sin(clubArc))),
     vmul(planeNorm, planeDev)
   ));
-  const dirBall = vnorm(vsub(target, hands));
-  let dir = w > 0 ? vnorm(vlerp(dirPlane, dirBall, w)) : dirPlane;
+  const dirBall = vnorm(vsub(ball, hands));
+  let dir = wAddr > 0 ? vnorm(vlerp(dirPlane, dirBall, wAddr)) : dirPlane;
   let clubHead = vadd(hands, vmul(dir, club.L));
-  if (clubHead[1] < 0.015 && w < 0.5) clubHead = [clubHead[0], 0.015, clubHead[2]];
+  // Smooth ground clearance clamp
+  const minHeadY = lerp(0.018, 0.008, Math.max(wAddr, impBell));
+  if (clubHead[1] < minHeadY) clubHead = [clubHead[0], minHeadY, clubHead[2]];
   dir = vnorm(vsub(clubHead, hands));
 
   const joints3D = {
@@ -472,10 +490,69 @@ export function computeShotTelemetry(clubType = "7-Iron", missType = "Slice / Pu
 /**
  * 3D ball trajectory with realistic aerodynamic drag, lateral spin curve, and landing bounce.
  * u in [0, 1]: 0..0.84 airborne flight, 0.84..1.00 touchdown bounce & settle.
+ * camera: "dtl" flies deep along +X; "face_on" flies diagonally up & across toward the scenic flagstick (+X, -Z)
+ * so the full arc, landing bounce & Toptracer stay cleanly visible on-canvas.
  */
-export function ballFlightPos(ball, u, prof) {
+export function ballFlightPos(ball, u, prof, camera = "dtl") {
   const uu = clamp(u, 0, 1);
+  if (uu <= 0) return [ball[0], ball[1], ball[2]];
+
   const landU = 0.84;
+  const isFaceOn = camera === "face_on";
+
+  if (isFaceOn) {
+    // Scale 3/4 Face-On fairway depth (-Z) and horizontal reach (+X) by club carry so Driver bombs deep
+    // near the distant flagstick, 7-Iron lands mid-green, and Wedges drop softly on the approach — all inside canvas!
+    const carryScale = clamp(prof.dist3D / 26, 0.28, 1.75);
+    const depthZ = -19.5 * carryScale;
+    const baseFwdX = 8.6 * carryScale;
+    // Slice curves further wide right (+X); Hook pulls inside left (-X); Fat stays short; Thin stays low
+    const latX = prof.kind === "slice"
+      ? 2.1 * carryScale
+      : prof.kind === "hook"
+      ? -2.4 * carryScale
+      : prof.kind === "draw"
+      ? -0.85 * carryScale
+      : 0;
+    const apexFO = prof.apex3D * 0.68;
+    const bounceHFO = prof.bounceH * 0.85;
+    const bounceDepthZ = -1.6 * clamp(prof.bounceFwd / 2.4, 0.4, 2.2);
+    const bounceFwdX = 0.9 * clamp(prof.bounceFwd / 2.4, 0.4, 2.2);
+
+    if (uu <= landU) {
+      const a = uu / landU;
+      const e = 1 - Math.pow(1 - a, 1.45);
+      const curveShape = prof.kind === "slice"
+        ? 0.15 * a + 0.85 * Math.pow(a, 2.1)
+        : prof.kind === "hook"
+        ? 0.25 * a + 0.75 * Math.pow(a, 1.9)
+        : Math.pow(a, 1.8);
+      const X = ball[0] + baseFwdX * e + latX * curveShape;
+      const Y = ball[1] + apexFO * Math.sin(Math.PI * Math.pow(a, 0.82));
+      const Z = ball[2] + depthZ * e;
+      return [X, Math.max(0.021, Y), Z];
+    }
+
+    const b = (uu - landU) / (1 - landU);
+    const landX = ball[0] + baseFwdX + latX;
+    const landZ = ball[2] + depthZ;
+    if (b < 0.65) {
+      const b1 = b / 0.65;
+      return [
+        landX + bounceFwdX * 0.72 * b1,
+        0.021 + bounceHFO * Math.sin(Math.PI * b1),
+        landZ + bounceDepthZ * 0.72 * b1,
+      ];
+    }
+    const b2 = (b - 0.65) / 0.35;
+    return [
+      landX + bounceFwdX * (0.72 + 0.28 * b2),
+      0.021 + bounceHFO * 0.24 * Math.sin(Math.PI * b2),
+      landZ + bounceDepthZ * (0.72 + 0.28 * b2),
+    ];
+  }
+
+  // Down-the-Line (DTL) 3D flight deep down the +X fairway
   if (uu <= landU) {
     const a = uu / landU;
     const e = 1 - Math.pow(1 - a, 1.45);
@@ -756,22 +833,43 @@ export class IronByronSim {
 
   _drawTrail(variant, color, widthPx) {
     const ctx = this.ctx;
-    const steps = 46;
-    const pts = [];
-    for (let i = 0; i <= steps; i++) {
-      const u = (i / steps) * Math.min(this.t, 0.97);
-      pts.push(this._pose(u, variant).p2d.club);
+    const tEnd = Math.min(this.t, 0.98);
+    if (tEnd <= 0.01) return;
+
+    // Adaptive high-density sampling (extra dense through bottom impact zone 0.48..0.82 so arcs have zero jagged kinks)
+    const ts = [];
+    for (let u = 0; u < tEnd; ) {
+      ts.push(u);
+      const step = u >= 0.48 && u <= 0.82 ? 0.0055 : 0.014;
+      u += step;
     }
+    ts.push(tEnd);
+    const pts = ts.map((u) => this._pose(u, variant).p2d.club);
+    if (pts.length < 2) return;
+
+    // Soften swing-arc opacity & width slightly in 3/4 Face-On so Brian and ball launch stay crystal-clear
+    const isFaceOn = this.camera === "face_on";
+    const alphaMul = isFaceOn ? 0.56 : 0.82;
+    const wMul = isFaceOn ? 0.82 : 1.0;
+
     ctx.save();
     ctx.lineCap = "round";
     ctx.lineJoin = "round";
     for (let i = 1; i < pts.length; i++) {
       const f = i / pts.length;
-      ctx.strokeStyle = color.replace("A", String(0.08 + 0.85 * f));
-      ctx.lineWidth = widthPx * (0.35 + 0.85 * f);
+      const pPrev = pts[i - 1];
+      const pCur = pts[i];
+      const pNext = pts[Math.min(pts.length - 1, i + 1)];
+      const mx0 = i === 1 ? pPrev.x : (pts[i - 2].x + pPrev.x) * 0.5;
+      const my0 = i === 1 ? pPrev.y : (pts[i - 2].y + pPrev.y) * 0.5;
+      const mx1 = (pPrev.x + pCur.x) * 0.5;
+      const my1 = (pPrev.y + pCur.y) * 0.5;
+      ctx.strokeStyle = color.replace("A", String((0.06 + 0.72 * f) * alphaMul));
+      ctx.lineWidth = widthPx * wMul * (0.35 + 0.75 * f);
       ctx.beginPath();
-      ctx.moveTo(pts[i - 1].x, pts[i - 1].y);
-      ctx.lineTo(pts[i].x, pts[i].y);
+      ctx.moveTo(mx0, my0);
+      ctx.quadraticCurveTo(pPrev.x, pPrev.y, mx1, my1);
+      if (i === pts.length - 1) ctx.lineTo(pNext.x, pNext.y);
       ctx.stroke();
     }
     ctx.restore();
@@ -917,11 +1015,11 @@ export class IronByronSim {
       ctx.beginPath();
       ctx.ellipse(P.head.x, P.head.y, hr * 0.88, hr * 1.08, 0, 0, Math.PI * 2);
       ctx.fill();
-      // gaze: eyes on the ball until after impact, then follow the flight
+      // gaze: eyes locked on the ball through impact, then smoothly rotate head/cap to watch the flight toward the flag
       const t = this.t;
       const toBall = vnorm(vsub(J.ball, J.head));
-      const toFlight = vnorm([1, 0.25, 0.3]);
-      const gz = vnorm(vlerp(toBall, toFlight, smoothstep(0.70, 0.92, t)));
+      const toFlight = vnorm(this.camera === "face_on" ? [1.0, 0.36, -0.14] : [1.0, 0.34, 0.12]);
+      const gz = vnorm(vlerp(toBall, toFlight, smoothstep(0.69, 0.88, t)));
       const front = project3D(vadd(J.head, vmul(gz, 0.12)), pose.rig);
       const gx = front.x - P.head.x;
       const gy = front.y - P.head.y;
@@ -950,8 +1048,8 @@ export class IronByronSim {
     add(P.hands.z + 0.015, () => {
       const hd = P.hands;
       const ch = P.club;
-      // shaft with a touch of dynamic lag-bend through the downswing
-      const bend = Math.sin(smoothstep(0.46, 0.67, this.t) * Math.PI) * (this.t < 0.67 ? 1 : 0) * 0.025 * hd.s;
+      // shaft with smooth dynamic lag-bend through downswing (zero hard cutoff at impact!)
+      const bend = Math.sin(smoothstep(0.46, 0.70, this.t) * Math.PI) * 0.024 * hd.s;
       const nx = -(ch.y - hd.y);
       const ny = ch.x - hd.x;
       const nl = Math.hypot(nx, ny) || 1;
@@ -1034,10 +1132,10 @@ export class IronByronSim {
 
   _drawTracerRibbon(ball, u, prof, rig, palette, alphaScale = 1) {
     const ctx = this.ctx;
-    const n = 40;
+    const n = 44;
     const pts = [];
     for (let i = 0; i <= n; i++) {
-      pts.push(project3D(ballFlightPos(ball, (i / n) * u, prof), rig));
+      pts.push(project3D(ballFlightPos(ball, (i / n) * u, prof, this.camera), rig));
     }
     ctx.save();
     ctx.lineCap = "round";
@@ -1045,8 +1143,8 @@ export class IronByronSim {
     // Outer Toptracer glow ribbon
     for (let i = 1; i < pts.length; i++) {
       const f = i / pts.length;
-      const perspW = clamp(pts[i].s / 135, 0.25, 1.3);
-      ctx.strokeStyle = palette.glow.replace("A", String((0.10 + 0.34 * f) * alphaScale));
+      const perspW = clamp(pts[i].s / 135, 0.28, 1.3);
+      ctx.strokeStyle = palette.glow.replace("A", String((0.12 + 0.36 * f) * alphaScale));
       ctx.lineWidth = (4.2 + 5.0 * f) * perspW;
       ctx.beginPath();
       ctx.moveTo(pts[i - 1].x, pts[i - 1].y);
@@ -1056,9 +1154,9 @@ export class IronByronSim {
     // Bright Toptracer core ribbon
     for (let i = 1; i < pts.length; i++) {
       const f = i / pts.length;
-      const perspW = clamp(pts[i].s / 135, 0.25, 1.25);
-      ctx.strokeStyle = palette.core.replace("A", String((0.25 + 0.72 * f) * alphaScale));
-      ctx.lineWidth = (1.3 + 2.4 * f) * perspW;
+      const perspW = clamp(pts[i].s / 135, 0.28, 1.25);
+      ctx.strokeStyle = palette.core.replace("A", String((0.28 + 0.70 * f) * alphaScale));
+      ctx.lineWidth = (1.4 + 2.4 * f) * perspW;
       ctx.beginPath();
       ctx.moveTo(pts[i - 1].x, pts[i - 1].y);
       ctx.lineTo(pts[i].x, pts[i].y);
@@ -1067,9 +1165,9 @@ export class IronByronSim {
     // Touchdown landing ring once the ball hits the fairway/green (u >= 0.84)
     if (u >= 0.84 && alphaScale >= 0.8) {
       const landAge = clamp((u - 0.84) / 0.16, 0, 1);
-      const lp = project3D(ballFlightPos(ball, 0.84, prof), rig);
-      const ringR = Math.max(2.5, (0.28 + 0.55 * landAge) * lp.s);
-      ctx.strokeStyle = palette.core.replace("A", String(0.75 * (1 - landAge * 0.65)));
+      const lp = project3D(ballFlightPos(ball, 0.84, prof, this.camera), rig);
+      const ringR = Math.max(3.0, (0.28 + 0.55 * landAge) * lp.s);
+      ctx.strokeStyle = palette.core.replace("A", String(0.78 * (1 - landAge * 0.62)));
       ctx.lineWidth = 1.6;
       ctx.beginPath();
       ctx.ellipse(lp.x, lp.y, ringR, ringR * 0.35, 0, 0, Math.PI * 2);
@@ -1123,9 +1221,9 @@ export class IronByronSim {
     }
 
     // The ball itself with true 3D perspective shrinking as it flies down the fairway
-    const bPos3D = launched ? ballFlightPos(ball, u, prof) : ball;
+    const bPos3D = launched ? ballFlightPos(ball, u, prof, this.camera) : ball;
     const bp = project3D(bPos3D, rig);
-    const br = Math.max(1.8, (0.024 + (launched ? 0 : 0.004)) * bp.s);
+    const br = Math.max(2.0, (0.024 + (launched ? 0 : 0.004)) * bp.s);
     if (launched) {
       const gp = project3D([bPos3D[0], 0.0, bPos3D[2]], rig);
       const shadowScale = clamp(1 - bPos3D[1] / 12, 0.35, 1.0);

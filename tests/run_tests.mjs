@@ -54,7 +54,7 @@ assert.ok(html.includes('id="domHandSel"') && html.includes('id="domEyeSel"'), "
 assert.ok(html.includes('id="byronCamSel"') && html.includes('id="byronLookSel"') && html.includes('width="720"'), "Expected 3D AIron Brian camera/look controls and Retina 720 canvas");
 assert.ok(html.includes("AIron Brian") && !/Iron Byron/i.test(html), "Expected AIron Brian branding with zero Iron Byron trademark text in index.html");
 const swSrc = fs.readFileSync(path.join(root, "sw.js"), "utf8");
-assert.ok(swSrc.includes("swing-lab-v17") && swSrc.includes("./src/mind-coach.js"), "Expected sw.js cache bumped to swing-lab-v17 with mind-coach.js");
+assert.ok(swSrc.includes("swing-lab-v18") && swSrc.includes("./src/mind-coach.js"), "Expected sw.js cache bumped to swing-lab-v18 with mind-coach.js");
 assert.ok(html.includes('href="/social-golf-captain-app/"') && html.includes('id="linkSocialGolf"'), "Expected Social Golf Captain cross-link in Practice tab");
 assert.ok(html.includes("Just Checking (No Specific Miss)") && html.includes('value="find_miss"'), "Expected Just Checking and Find My Miss options");
 assert.ok(BEGINNER_COACH_GUIDE.length >= 6, "Expected full PGA Beginner Coach Guide chapters");
@@ -158,6 +158,56 @@ drawnTexts.length = 0;
 hudSim.mode = "compare"; hudSim.missType = "Slice / Push Right";
 hudSim.draw();
 assert.ok(drawnTexts.some((s) => s.includes("🔴 128m · 24m Right")), `Expected red Slice Carry HUD readout, saw: ${drawnTexts.join(" | ")}`);
+
+// 7c. Validate v18 smooth impact-to-extension continuity (zero snap/jump around t = 0.665) & Face-On on-canvas flight
+for (const camera of ["face_on", "dtl"]) {
+  for (const clubType of ["7-Iron", "Driver"]) {
+    let prev = null;
+    for (let step = 56; step <= 80; step++) {
+      const t = step / 100;
+      const cur = computeByronPose(t, "Slice / Push Right", "perfect", { camera, clubType, width: 720, height: 480 });
+      if (prev) {
+        const dHand = Math.hypot(cur.hand.x - prev.hand.x, cur.hand.y - prev.hand.y);
+        const dClub = Math.hypot(cur.club.x - prev.club.x, cur.club.y - prev.club.y);
+        const dElbL = Math.hypot(cur.p2d.leftElbow.x - prev.p2d.leftElbow.x, cur.p2d.leftElbow.y - prev.p2d.leftElbow.y);
+        const dElbR = Math.hypot(cur.p2d.rightElbow.x - prev.p2d.rightElbow.x, cur.p2d.rightElbow.y - prev.p2d.rightElbow.y);
+        assert.ok(dHand < 26, `Sudden hand jump at t=${t.toFixed(2)} (${camera}/${clubType}): dHand=${dHand.toFixed(1)}px`);
+        assert.ok(dClub < 65, `Sudden clubhead jump at t=${t.toFixed(2)} (${camera}/${clubType}): dClub=${dClub.toFixed(1)}px`);
+        assert.ok(dElbL < 22 && dElbR < 22, `Sudden elbow flip at t=${t.toFixed(2)} (${camera}/${clubType}): dElbL=${dElbL.toFixed(1)}, dElbR=${dElbR.toFixed(1)}`);
+      }
+      prev = cur;
+    }
+  }
+}
+
+// Face-On 3/4 ball flight & glowing Toptracer stay strictly on-canvas toward target side across all clubs & misses
+const foPose = computeByronPose(0.665, "Slice / Push Right", "perfect", { camera: "face_on", clubType: "7-Iron", width: 720, height: 480 });
+for (const clubType of ["Driver", "7-Iron", "Pitching Wedge", "Sand Wedge"]) {
+  for (const [missType, variant] of [
+    ["Slice / Push Right", "perfect"],
+    ["Slice / Push Right", "fault"],
+    ["Hook / Pull Left", "fault"],
+    ["Fat / Chunky", "fault"],
+    ["Thin / Topped", "fault"],
+  ]) {
+    const tel = computeShotTelemetry(clubType, missType, variant);
+    const b0 = ballFlightPos(foPose.joints3D.ball, 0, tel, "face_on");
+    assert.deepEqual(b0, foPose.joints3D.ball, "Ball must spawn at exact impact position with zero teleport");
+    const p0 = project3D(b0, foPose.rig);
+    let minY = Infinity;
+    for (let i = 0; i <= 25; i++) {
+      const u = i / 25;
+      const pt = project3D(ballFlightPos(foPose.joints3D.ball, u, tel, "face_on"), foPose.rig);
+      minY = Math.min(minY, pt.y);
+      assert.ok(pt.x >= 20 && pt.x <= 705, `Face-On tracer x off-canvas (${clubType}/${missType}/${variant} u=${u}): x=${pt.x.toFixed(1)}`);
+      assert.ok(pt.y >= 8 && pt.y <= 468, `Face-On tracer y off-canvas (${clubType}/${missType}/${variant} u=${u}): y=${pt.y.toFixed(1)}`);
+    }
+    const pEnd = project3D(ballFlightPos(foPose.joints3D.ball, 1.0, tel, "face_on"), foPose.rig);
+    assert.ok(pEnd.x > p0.x + 45, `Face-On ball must travel clearly toward target side (${clubType}/${missType}/${variant}): start=${p0.x.toFixed(1)}, end=${pEnd.x.toFixed(1)}`);
+    assert.ok(pEnd.s < p0.s * 0.65, `Face-On ball must shrink in perspective as it flies toward flag (${clubType}/${missType}/${variant})`);
+    assert.ok(minY < p0.y - 20, `Face-On ball must arc upward visibly (${clubType}/${missType}/${variant})`);
+  }
+}
 
 // 8. Validate Mind Coach Guide & Hole-by-Hole Routine Proof math
 assert.equal(MIND_COACH_BENEFITS.length, 4);
