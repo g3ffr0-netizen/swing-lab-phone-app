@@ -243,7 +243,7 @@ export const BEGINNER_COACH_GUIDE = [
     bullets: [
       "<strong>Range Day:</strong> Watch <strong>🤖 AIron Brian</strong> (<em>Just Checking</em> or <em>Find My Miss</em>), film 1 short swing on <strong>🎯 Swing</strong>, hit 5 balls with your 1 fix, and film Swing #2.",
       "<strong>Green-Side Warm-Up:</strong> Run the 20-ball Chip & Putt drills inside <strong>⛳ Short Game</strong>.",
-      "<strong>On the Course:</strong> Check <strong>⛰️ Tricky Lies</strong> on slopes, tap your hole-by-hole adherence in <strong>🧠 Mind</strong>, and log your round in <strong>📊 Practice Proof</strong> to see how much practice lowers your score!",
+      "<strong>On the Course:</strong> Use <strong>📍 Caddy</strong> for Plays-Like club selection &amp; 1-line lie cues (with 1-tap jumps to the full 3-rule <strong>⛰️ Tricky Lies</strong> guide in <strong>📊 Practice</strong>), tap your hole-by-hole adherence in <strong>🧠 Mind</strong>, and log your round to watch scores drop!",
     ],
     jumpTab: "tab-practice",
     jumpLabel: "Open 📊 Practice Proof Tracker →",

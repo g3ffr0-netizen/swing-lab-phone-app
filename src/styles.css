@@ -223,3 +223,77 @@ select, input[type="text"], input[type="number"], input[type="password"], textar
 .result-btn.bogey { background: linear-gradient(135deg, #b45309, #78350f); border-color: #fcd34d; }
 .result-btn.dbl { background: linear-gradient(135deg, #c2410c, #7c2d12); border-color: #fdba74; }
 .result-btn.blow { background: linear-gradient(135deg, #b91c1c, #7f1d1d); border-color: #fca5a5; }
+
+/* 📍 Smart Caddy & GPS Rangefinder HUD */
+.caddy-hud {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+.caddy-stat {
+  background: rgba(5, 18, 13, 0.85);
+  border: 1.5px solid var(--border);
+  border-radius: 12px;
+  padding: 10px 8px;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.caddy-stat.plays-like { border-color: rgba(251, 191, 36, 0.7); background: rgba(45, 32, 6, 0.45); }
+.caddy-stat.club-pick { border-color: #34d399; background: rgba(6, 78, 59, 0.42); }
+.caddy-lbl { font-size: 10px; font-weight: 800; color: var(--muted); letter-spacing: 0.04em; }
+.caddy-big { font-size: 24px; font-weight: 900; line-height: 1.15; color: #f0fdf4; }
+.caddy-big.gold { color: #fde68a; }
+.caddy-club { font-size: 17px; font-weight: 900; line-height: 1.25; color: #6ee7b7; margin-top: 2px; }
+.caddy-sub { font-size: 10.5px; color: #cbd5e1; line-height: 1.25; }
+.caddy-mini-lbl { font-size: 11px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.04em; color: #a7f3d0; margin-bottom: 6px; }
+
+.caddy-chip-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.caddy-chip {
+  border: 1.5px solid var(--border);
+  background: var(--panel2);
+  color: var(--text);
+  border-radius: 999px;
+  padding: 7px 11px;
+  font-size: 12px;
+  font-weight: 800;
+  cursor: pointer;
+}
+.caddy-chip.active {
+  background: linear-gradient(135deg, #10b981, #047857);
+  border-color: #6ee7b7;
+  color: #022c22;
+}
+.caddy-cue-bar {
+  background: #0a2018;
+  border-left: 4px solid #fbbf24;
+  border-radius: 10px;
+  padding: 10px 12px;
+  font-size: 13px;
+  line-height: 1.4;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.caddy-link-btn {
+  background: rgba(251, 191, 36, 0.16);
+  border: 1px solid rgba(251, 191, 36, 0.65);
+  color: #fde68a;
+  border-radius: 999px;
+  padding: 5px 11px;
+  font-size: 11.5px;
+  font-weight: 800;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.collapsible-card > summary { list-style: none; display: flex; justify-content: space-between; align-items: center; }
+.collapsible-card > summary::-webkit-details-marker { display: none; }
+.collapsible-card > summary::after { content: "▾"; font-size: 16px; color: #a7f3d0; }
+.collapsible-card[open] > summary::after { content: "▴"; }

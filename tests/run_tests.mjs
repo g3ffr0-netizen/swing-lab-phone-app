@@ -8,13 +8,14 @@ import { computePracticeVsColdStats } from "../src/practice-tracker.js";
 import { analyzeSwingPlainEnglish } from "../src/swing-coach.js";
 import { BYRON_FAULTS, computeByronPose, computeShotTelemetry, ballFlightPos, project3D, getSwingPhaseLabel, IronByronSim } from "../src/iron-byron.js";
 import { MIND_COACH_BENEFITS, ROUTINE_BOXES, computeRoutineProofStats, formatRelPar } from "../src/mind-coach.js";
+import { CADDY_LIES, computeGpsDistanceM, computeCaddyRecommendation } from "../src/caddy.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const root = path.resolve(__dirname, "..");
 
 // 1. Validate zero personal names ("rusty", "geoff") and zero "mangrove" references across entire app
 const forbidden = /\b(rusty|geoff|mangrove)\b/i;
-for (const rel of ["index.html", "README.md", "manifest.webmanifest", "src/golf-data.js", "src/practice-tracker.js", "src/swing-coach.js", "src/iron-byron.js", "src/mind-coach.js", "src/app.js"]) {
+for (const rel of ["index.html", "README.md", "manifest.webmanifest", "src/golf-data.js", "src/caddy.js", "src/practice-tracker.js", "src/swing-coach.js", "src/iron-byron.js", "src/mind-coach.js", "src/app.js"]) {
   const txt = fs.readFileSync(path.join(root, rel), "utf8");
   assert.equal(forbidden.test(txt), false, `Found personal/local reference in ${rel}`);
 }
@@ -54,7 +55,7 @@ assert.ok(html.includes('id="domHandSel"') && html.includes('id="domEyeSel"'), "
 assert.ok(html.includes('id="byronCamSel"') && html.includes('id="byronLookSel"') && html.includes('width="720"'), "Expected 3D AIron Brian camera/look controls and Retina 720 canvas");
 assert.ok(html.includes("AIron Brian") && !/Iron Byron/i.test(html), "Expected AIron Brian branding with zero Iron Byron trademark text in index.html");
 const swSrc = fs.readFileSync(path.join(root, "sw.js"), "utf8");
-assert.ok(swSrc.includes("swing-lab-v18") && swSrc.includes("./src/mind-coach.js"), "Expected sw.js cache bumped to swing-lab-v18 with mind-coach.js");
+assert.ok(swSrc.includes("swing-lab-v19") && swSrc.includes("./src/mind-coach.js") && swSrc.includes("./src/caddy.js"), "Expected sw.js cache bumped to swing-lab-v19 with mind-coach.js & caddy.js");
 assert.ok(html.includes('href="/social-golf-captain-app/"') && html.includes('id="linkSocialGolf"'), "Expected Social Golf Captain cross-link in Practice tab");
 assert.ok(html.includes("Just Checking (No Specific Miss)") && html.includes('value="find_miss"'), "Expected Just Checking and Find My Miss options");
 assert.ok(BEGINNER_COACH_GUIDE.length >= 6, "Expected full PGA Beginner Coach Guide chapters");
@@ -228,4 +229,39 @@ assert.equal(formatRelPar(0), "E");
 assert.equal(formatRelPar(2), "+2");
 assert.ok(html.includes('id="holeStrip"') && html.includes('id="myRoutineCard"') && html.includes('id="mindBenefitsList"'));
 
-console.log("ALL SWING LAB PHONE APP TESTS PASSED! (Zero personal/Mangrove refs, 6 Simple Lies, Practice vs Cold Proof, Offline PWA)");
+// 9. Validate v19 Tab Restructure (Tab 2 = 📍 Caddy, Tricky Lies 3-rule guide moved inside 📊 Practice, GPS & Plays-Like math)
+assert.ok(html.includes('data-tab="tab-caddy"') && html.includes('id="tab-caddy"') && !html.includes('id="tab-lies"'), "Expected Tab 2 renamed to Caddy (#tab-caddy) and #tab-lies removed");
+const practiceTabIdx = html.indexOf('id="tab-practice"');
+const shortTabIdx = html.indexOf('id="tab-short"');
+const trickyBoxIdx = html.indexOf('id="practiceTrickyLiesBox"');
+assert.ok(trickyBoxIdx > practiceTabIdx && trickyBoxIdx < shortTabIdx, "Full 3-rule Tricky Lies guide must live inside #tab-practice");
+assert.ok(html.includes('id="caddyLieChips"') && html.includes('id="caddyCueBox"') && html.includes('id="btnCaddyMarkPin"'));
+
+assert.deepEqual(CADDY_LIES.map((l) => l.label), ["Flat", "Above Feet", "Below Feet", "Uphill", "Downhill", "Thick Rough", "Bunker"]);
+const flatRec = computeCaddyRecommendation({ rawDistM: 145, lieId: "flat" });
+assert.equal(flatRec.playsLikeM, 145);
+assert.equal(flatRec.guideLieId, null);
+
+const upRec = computeCaddyRecommendation({ rawDistM: 145, lieId: "uphill" });
+assert.ok(upRec.playsLikeM > flatRec.playsLikeM, `Uphill must play longer than flat (${upRec.playsLikeM} vs ${flatRec.playsLikeM})`);
+assert.equal(upRec.guideLieId, "uphill");
+
+const downRec = computeCaddyRecommendation({ rawDistM: 145, lieId: "downhill" });
+assert.ok(downRec.playsLikeM < flatRec.playsLikeM, `Downhill must play shorter than flat (${downRec.playsLikeM} vs ${downRec.playsLikeM})`);
+assert.equal(downRec.guideLieId, "downhill");
+
+const roughRec = computeCaddyRecommendation({ rawDistM: 185, lieId: "rough" });
+assert.ok(roughRec.clubCarryM <= 150, `Thick Rough must cap club recommendation to lofted iron (<= 150m), got ${roughRec.clubName}`);
+assert.equal(roughRec.guideLieId, "rough");
+
+const bunkerRec = computeCaddyRecommendation({ rawDistM: 20, lieId: "bunker" });
+assert.ok(bunkerRec.clubName.includes("Sand Wedge"));
+assert.equal(bunkerRec.guideLieId, "bunker");
+
+const leftyAbove = computeCaddyRecommendation({ rawDistM: 145, lieId: "above", swingSide: "Left" });
+assert.ok(leftyAbove.setupCue.includes("LEFT"), "Left-handed Above Feet cue should flip aim to LEFT");
+
+const gpsM = computeGpsDistanceM({ lat: -33.8688, lon: 151.2093 }, { lat: -33.8675, lon: 151.2093 });
+assert.ok(gpsM >= 140 && gpsM <= 150, `Expected ~145m Haversine distance, got ${gpsM}m`);
+
+console.log("ALL SWING LAB v19 PHONE APP TESTS PASSED! (Smart Caddy Tab, Plays-Like & GPS Math, Tricky Lies in Practice, AIron Brian v18, Mind Coach, Offline PWA)");

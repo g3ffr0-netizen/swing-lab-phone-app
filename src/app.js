@@ -26,6 +26,14 @@ import {
   computeRoutineProofStats,
   formatRelPar,
 } from "./mind-coach.js";
+import {
+  CADDY_LIES,
+  DEFAULT_BAG,
+  loadCaddyBag,
+  saveCaddyBag,
+  computeGpsDistanceM,
+  computeCaddyRecommendation,
+} from "./caddy.js";
 
 const PROFILE_KEY = "swinglab_dom_profile_v1";
 let activeLevelIdx = 0;
@@ -75,6 +83,7 @@ function renderDomProfile() {
       byronSim.swingSide = domProfile.swingSide;
       byronSim.draw();
     }
+    if (typeof renderCaddy === "function") renderCaddy();
   });
 });
 
@@ -101,19 +110,220 @@ function renderLevels() {
   mindLevelCue.textContent = cur.cue;
 }
 
-// Bottom Nav
+// Bottom Nav & Reusable Tab Switcher
+function switchTab(tabId) {
+  document.querySelectorAll(".nav-btn").forEach((x) => x.classList.toggle("active", x.dataset.tab === tabId));
+  document.querySelectorAll(".tab-panel").forEach((p) => p.classList.toggle("active", p.id === tabId));
+}
+
 document.querySelectorAll(".nav-btn").forEach((btn) => {
-  btn.addEventListener("click", () => {
-    document.querySelectorAll(".nav-btn").forEach((x) => x.classList.remove("active"));
-    document.querySelectorAll(".tab-panel").forEach((p) => p.classList.remove("active"));
-    btn.classList.add("active");
-    document.getElementById(btn.dataset.tab).classList.add("active");
-  });
+  btn.addEventListener("click", () => switchTab(btn.dataset.tab));
 });
 
-// Super-Basic Tricky Lies
+// Super-Basic Tricky Lies (inside Practice tab, jumpable from Caddy!)
 const lieGrid = document.getElementById("lieGrid");
 const lieDetail = document.getElementById("lieDetail");
+const practiceTrickyLiesBox = document.getElementById("practiceTrickyLiesBox");
+
+function jumpToTrickyLieInPractice(lieId) {
+  if (lieId) activeLieId = lieId;
+  renderTrickyLies();
+  switchTab("tab-practice");
+  if (practiceTrickyLiesBox) {
+    practiceTrickyLiesBox.open = true;
+    practiceTrickyLiesBox.scrollIntoView({ behavior: "smooth", block: "start" });
+  }
+}
+
+// 📍 Smart Caddy & On-Course GPS Rangefinder HUD
+let caddyRawDistM = 145;
+let caddyLieId = "flat";
+let caddyWindDir = "calm";
+let caddyWindKmh = 0;
+let caddyElevM = 0;
+let caddyBag = loadCaddyBag();
+let caddyMarkedPin = null;
+
+const caddyRawNum = document.getElementById("caddyRawNum");
+const caddyFmbSub = document.getElementById("caddyFmbSub");
+const caddyPlaysNum = document.getElementById("caddyPlaysNum");
+const caddyDeltaSub = document.getElementById("caddyDeltaSub");
+const caddyClubNum = document.getElementById("caddyClubNum");
+const caddyAltSub = document.getElementById("caddyAltSub");
+const caddyLieChips = document.getElementById("caddyLieChips");
+const caddyCueBox = document.getElementById("caddyCueBox");
+const caddyDistSlider = document.getElementById("caddyDistSlider");
+const caddyDistInput = document.getElementById("caddyDistInput");
+const caddyWindDirSel = document.getElementById("caddyWindDir");
+const caddyWindKmhSel = document.getElementById("caddyWindKmh");
+const caddyElevMSel = document.getElementById("caddyElevM");
+const caddyGpsBadge = document.getElementById("caddyGpsBadge");
+const caddyGpsStatus = document.getElementById("caddyGpsStatus");
+const caddyBagGrid = document.getElementById("caddyBagGrid");
+
+function setCaddyRawDist(val) {
+  caddyRawDistM = Math.max(5, Math.min(350, Math.round(Number(val) || 145)));
+  caddyDistInput.value = String(caddyRawDistM);
+  caddyDistSlider.value = String(Math.max(20, Math.min(250, caddyRawDistM)));
+  renderCaddy();
+}
+
+function renderCaddyBagEditor() {
+  caddyBagGrid.innerHTML = caddyBag
+    .map(
+      (c, idx) =>
+        `<div class="field">` +
+        `<label for="bagClub_${idx}">${c.name}</label>` +
+        `<input id="bagClub_${idx}" data-bag-idx="${idx}" type="number" min="20" max="320" value="${c.carryM}" style="padding:7px 8px;font-size:13px;" />` +
+        `</div>`
+    )
+    .join("");
+}
+
+function renderCaddy() {
+  const rec = computeCaddyRecommendation({
+    rawDistM: caddyRawDistM,
+    lieId: caddyLieId,
+    windKmh: caddyWindKmh,
+    windDir: caddyWindDir,
+    elevM: caddyElevM,
+    bag: caddyBag,
+    swingSide: domProfile.swingSide,
+  });
+
+  caddyRawNum.textContent = `${rec.rawDistM}m`;
+  caddyFmbSub.textContent = `F ${Math.max(5, rec.rawDistM - 10)} · M ${rec.rawDistM} · B ${rec.rawDistM + 10}`;
+  caddyPlaysNum.textContent = `${rec.playsLikeM}m`;
+  caddyDeltaSub.textContent = rec.deltaM === 0
+    ? rec.breakdown
+    : `${rec.deltaM > 0 ? "+" : ""}${rec.deltaM}m · ${rec.breakdown}`;
+  caddyClubNum.textContent = rec.clubName;
+  caddyAltSub.textContent = `Carry ${rec.clubCarryM}m${rec.altClubName ? ` · Alt: ${rec.altClubName}` : ""}`;
+
+  // Compact Lie Chips
+  caddyLieChips.innerHTML = "";
+  CADDY_LIES.forEach((lie) => {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.className = `caddy-chip${lie.id === caddyLieId ? " active" : ""}`;
+    b.textContent = `${lie.emoji} ${lie.label}`;
+    b.addEventListener("click", () => {
+      caddyLieId = lie.id;
+      renderCaddy();
+    });
+    caddyLieChips.appendChild(b);
+  });
+
+  // Crisp 1-line setup cue + direct jump to full 3-rule guide in Practice
+  caddyCueBox.innerHTML =
+    `<div style="flex:1;min-width:200px;"><strong style="color:#fde68a;font-size:11px;text-transform:uppercase;display:block;margin-bottom:2px;">${rec.lie.emoji} ${rec.lie.label} — 1-Line Cue</strong>${rec.setupCue}</div>` +
+    (rec.guideLieId
+      ? `<button id="btnJumpLieGuide" class="caddy-link-btn" type="button">Full 3-rule guide →</button>`
+      : "");
+
+  const jumpBtn = document.getElementById("btnJumpLieGuide");
+  if (jumpBtn && rec.guideLieId) {
+    jumpBtn.addEventListener("click", () => jumpToTrickyLieInPractice(rec.guideLieId));
+  }
+}
+
+caddyDistSlider.addEventListener("input", () => setCaddyRawDist(caddyDistSlider.value));
+caddyDistInput.addEventListener("change", () => setCaddyRawDist(caddyDistInput.value));
+document.querySelectorAll(".caddy-nudge").forEach((btn) => {
+  btn.addEventListener("click", () => setCaddyRawDist(caddyRawDistM + Number(btn.dataset.nudge || 0)));
+});
+caddyWindDirSel.addEventListener("change", () => {
+  caddyWindDir = caddyWindDirSel.value;
+  if (caddyWindDir === "calm") {
+    caddyWindKmh = 0;
+    caddyWindKmhSel.value = "0";
+  } else if (caddyWindKmh === 0) {
+    caddyWindKmh = 10;
+    caddyWindKmhSel.value = "10";
+  }
+  renderCaddy();
+});
+caddyWindKmhSel.addEventListener("change", () => {
+  caddyWindKmh = Number(caddyWindKmhSel.value || 0);
+  if (caddyWindKmh > 0 && caddyWindDir === "calm") {
+    caddyWindDir = "into";
+    caddyWindDirSel.value = "into";
+  }
+  renderCaddy();
+});
+caddyElevMSel.addEventListener("change", () => {
+  caddyElevM = Number(caddyElevMSel.value || 0);
+  renderCaddy();
+});
+
+document.getElementById("btnCaddyMarkPin").addEventListener("click", () => {
+  if (!navigator.geolocation) {
+    caddyGpsStatus.textContent = "GPS unavailable on this device — use the slider or ±5m buttons above!";
+    return;
+  }
+  caddyGpsStatus.textContent = "📡 Locking GPS spot…";
+  navigator.geolocation.getCurrentPosition(
+    (pos) => {
+      caddyMarkedPin = { lat: pos.coords.latitude, lon: pos.coords.longitude };
+      const acc = Math.round(pos.coords.accuracy || 0);
+      caddyGpsBadge.textContent = `📍 Spot Locked (±${acc}m)`;
+      caddyGpsStatus.textContent = `✅ Spot marked! Walk to your ball or target and tap Measure Distance (GPS).`;
+    },
+    (err) => {
+      caddyGpsStatus.textContent = `GPS blocked (${err.message}) — dial your distance manually with the slider above.`;
+    },
+    { enableHighAccuracy: true, timeout: 10000, maximumAge: 0 }
+  );
+});
+
+document.getElementById("btnCaddyMeasureGps").addEventListener("click", () => {
+  if (!caddyMarkedPin) {
+    caddyGpsStatus.textContent = "Tap 📍 Mark Spot / Pin first (at the green or tee), then tap Measure Distance!";
+    return;
+  }
+  if (!navigator.geolocation) {
+    caddyGpsStatus.textContent = "GPS unavailable on this device — use the slider above!";
+    return;
+  }
+  caddyGpsStatus.textContent = "📡 Measuring live GPS distance…";
+  navigator.geolocation.getCurrentPosition(
+    (pos) => {
+      const dist = computeGpsDistanceM(caddyMarkedPin, { lat: pos.coords.latitude, lon: pos.coords.longitude });
+      if (Number.isFinite(dist) && dist >= 5) {
+        setCaddyRawDist(dist);
+        caddyGpsBadge.textContent = `📡 GPS: ${dist}m`;
+        caddyGpsStatus.textContent = `✅ Live GPS locked ${dist}m (±${Math.round(pos.coords.accuracy || 0)}m) — Plays-Like updated!`;
+      } else {
+        caddyGpsStatus.textContent = `You're right on the marked spot (${dist ?? 0}m) — walk out and measure again.`;
+      }
+    },
+    (err) => {
+      caddyGpsStatus.textContent = `GPS error (${err.message}) — use manual distance slider above.`;
+    },
+    { enableHighAccuracy: true, timeout: 10000, maximumAge: 0 }
+  );
+});
+
+document.getElementById("btnSaveCaddyBag").addEventListener("click", () => {
+  caddyBagGrid.querySelectorAll("[data-bag-idx]").forEach((inp) => {
+    const idx = Number(inp.dataset.bagIdx);
+    const val = Number(inp.value);
+    if (caddyBag[idx] && Number.isFinite(val) && val >= 20 && val <= 320) {
+      caddyBag[idx].carryM = Math.round(val);
+    }
+  });
+  saveCaddyBag(caddyBag);
+  renderCaddy();
+  caddyGpsStatus.textContent = "✅ Saved your custom bag carry distances offline!";
+});
+
+document.getElementById("btnResetCaddyBag").addEventListener("click", () => {
+  caddyBag = DEFAULT_BAG.map((c) => ({ ...c }));
+  saveCaddyBag(caddyBag);
+  renderCaddyBagEditor();
+  renderCaddy();
+  caddyGpsStatus.textContent = "🔄 Reset bag carries to stock defaults.";
+});
 
 function renderTrickyLies() {
   lieGrid.innerHTML = "";
@@ -821,6 +1031,8 @@ document.getElementById("btnSaveKey").addEventListener("click", () => {
 // Boot
 renderLevels();
 renderDomProfile();
+renderCaddyBagEditor();
+renderCaddy();
 renderTrickyLies();
 renderPracticeTracker();
 renderLocker();

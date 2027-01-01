@@ -17,7 +17,7 @@
     <div class="brand-row">
       <div>
         <div class="brand-title">⛳ Swing Lab — From Hacker to Scratch</div>
-        <div class="brand-sub" id="activeLevelSub">v16 · 📖 Beginner's Guide · 🏌️ AIron Brian 3D · 🧠 Mind Coach · ⛳ Social Golf Link</div>
+        <div class="brand-sub" id="activeLevelSub">v19 · 📍 GPS Caddy · 🏌️ AIron Brian 3D · 🧠 Mind Coach · ⛳ Social Golf Link</div>
       </div>
       <button id="btnOpenSettings" class="pill-btn" type="button">⚙️ AI Key / Locker</button>
     </div>
@@ -177,14 +177,108 @@
     </div>
   </section>
 
-  <!-- TAB 2: SUPER-BASIC TRICKY LIES -->
-  <section id="tab-lies" class="tab-panel">
+  <!-- TAB 2: ON-COURSE GPS RANGEFINDER & SMART CADDY HUD -->
+  <section id="tab-caddy" class="tab-panel">
     <div class="card">
-      <h2 class="section-title">⛰️ Simple Tricky Lies (Zero Overthinking)</h2>
-      <p class="hint">Tap the lie you're standing on right now — just <strong>3 dead-simple rules</strong> (Set Up, Aim/Club, Swing Feel) so any beginner can play it cleanly!</p>
-      <div id="lieGrid" class="lie-grid"></div>
-      <div id="lieDetail" class="lie-card-detail"></div>
+      <div class="brand-row">
+        <h2 class="section-title">📍 Smart Caddy &amp; GPS Rangefinder</h2>
+        <span id="caddyGpsBadge" class="pill-btn" style="cursor:default;">📡 Manual / GPS Ready</span>
+      </div>
+      <p class="hint">Dial or GPS-lock your target distance, tap your lie, and get an instant <strong>Plays-Like distance, club pick &amp; 1-line cue</strong> — 100% offline.</p>
+
+      <!-- GIANT PLAYS-LIKE & CLUB HUD -->
+      <div class="caddy-hud">
+        <div class="caddy-stat">
+          <div class="caddy-lbl">RAW DISTANCE</div>
+          <div id="caddyRawNum" class="caddy-big">145m</div>
+          <div id="caddyFmbSub" class="caddy-sub">F 135 · M 145 · B 155</div>
+        </div>
+        <div class="caddy-stat plays-like">
+          <div class="caddy-lbl">PLAYS LIKE</div>
+          <div id="caddyPlaysNum" class="caddy-big gold">145m</div>
+          <div id="caddyDeltaSub" class="caddy-sub">Stock flat yardage</div>
+        </div>
+        <div class="caddy-stat club-pick">
+          <div class="caddy-lbl">SMART CLUB</div>
+          <div id="caddyClubNum" class="caddy-club">7-Iron</div>
+          <div id="caddyAltSub" class="caddy-sub">Carry 148m · Alt: 6-Iron</div>
+        </div>
+      </div>
+
+      <!-- COMPACT LIE CHIPS -->
+      <div>
+        <div class="caddy-mini-lbl">Ball Lie (Tap to Adjust Plays-Like Math)</div>
+        <div id="caddyLieChips" class="caddy-chip-row"></div>
+      </div>
+
+      <!-- CRISP 1-LINE SETUP CUE + JUMP TO FULL 3-RULE GUIDE IN PRACTICE -->
+      <div id="caddyCueBox" class="caddy-cue-bar"></div>
+
+      <!-- DISTANCE SLIDER & 1-THUMB NUDGE BUTTONS -->
+      <div class="field">
+        <div style="display:flex;justify-content:space-between;align-items:center;">
+          <label for="caddyDistSlider">Target Distance (m)</label>
+          <input id="caddyDistInput" type="number" min="10" max="320" value="145" style="width:82px;padding:5px 8px;text-align:center;font-weight:900;" />
+        </div>
+        <input id="caddyDistSlider" type="range" min="20" max="250" step="1" value="145" />
+        <div class="btn-row" style="justify-content:space-between;gap:6px;">
+          <button class="btn caddy-nudge" data-nudge="-10" type="button" style="flex:1;min-height:38px;padding:6px;">−10m</button>
+          <button class="btn caddy-nudge" data-nudge="-5" type="button" style="flex:1;min-height:38px;padding:6px;">−5m</button>
+          <button class="btn caddy-nudge" data-nudge="5" type="button" style="flex:1;min-height:38px;padding:6px;">+5m</button>
+          <button class="btn caddy-nudge" data-nudge="10" type="button" style="flex:1;min-height:38px;padding:6px;">+10m</button>
+        </div>
+      </div>
+
+      <!-- WIND & ELEVATION QUICK CONTROLS -->
+      <div class="grid-3">
+        <div class="field">
+          <label for="caddyWindDir">Wind Direction</label>
+          <select id="caddyWindDir" style="padding:8px;">
+            <option value="calm" selected>🍃 Calm</option>
+            <option value="into">🌬️ Into Face</option>
+            <option value="helping">💨 Helping</option>
+            <option value="cross">↔️ Crosswind</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="caddyWindKmh">Wind (km/h)</label>
+          <select id="caddyWindKmh" style="padding:8px;">
+            <option value="0" selected>0 km/h</option>
+            <option value="10">10 km/h (Light)</option>
+            <option value="20">20 km/h (Breezy)</option>
+            <option value="30">30 km/h (Strong)</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="caddyElevM">Green Elevation</label>
+          <select id="caddyElevM" style="padding:8px;">
+            <option value="-10">⏬ Downhill −10m</option>
+            <option value="-5">↘️ Downhill −5m</option>
+            <option value="0" selected>➖ Level (0m)</option>
+            <option value="5">↗️ Uphill +5m</option>
+            <option value="10">⬆️ Uphill +10m</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- ON-COURSE GPS RANGEFINDER ACTIONS -->
+      <div class="btn-row">
+        <button id="btnCaddyMarkPin" class="btn btn-primary" type="button" style="flex:1;">📍 Mark Spot / Pin (GPS)</button>
+        <button id="btnCaddyMeasureGps" class="btn btn-gold" type="button" style="flex:1;">📡 Measure Distance (GPS)</button>
+      </div>
+      <div id="caddyGpsStatus" class="status-bar">Stand on the green or tee and tap Mark Spot, then walk to your ball &amp; tap Measure Distance (works 100% offline with phone GPS!).</div>
     </div>
+
+    <!-- COLLAPSIBLE MY BAG STOCK CARRIES -->
+    <details class="card collapsible-card">
+      <summary class="section-title" style="cursor:pointer;">🎒 My Bag Stock Carries (Tap to Customise)</summary>
+      <p class="hint" style="margin-top:8px;">Tune your real carry distances in metres — saved offline on this phone so your Smart Caddy always pulls the right club!</p>
+      <div id="caddyBagGrid" class="grid-3" style="margin-top:8px;"></div>
+      <div class="btn-row" style="margin-top:10px;">
+        <button id="btnSaveCaddyBag" class="btn btn-primary" type="button">💾 Save My Bag</button>
+        <button id="btnResetCaddyBag" class="btn" type="button">🔄 Reset Defaults</button>
+      </div>
+    </details>
   </section>
 
   <!-- TAB 3: PRACTICE VS. SCORE TRACKER (THE PATH TO SINGLE FIGURES!) -->
@@ -252,6 +346,14 @@
       <h3 class="section-title">🏆 Practice-to-Handicap Reality Check</h3>
       <div id="realityTiers" style="display:flex;flex-direction:column;gap:8px;"></div>
     </div>
+
+    <!-- ⛰️ SIMPLE TRICKY LIES 3-RULE GUIDE (MOVED HERE FROM TAB 2 — JUMPABLE FROM CADDY!) -->
+    <details id="practiceTrickyLiesBox" class="card collapsible-card">
+      <summary class="section-title" style="cursor:pointer;">⛰️ Simple Tricky Lies (Zero Overthinking · 3-Rule Guide)</summary>
+      <p class="hint" style="margin-top:8px;">Tap any slope or trouble lie — just <strong>3 dead-simple rules</strong> (Set Up, Aim/Club, Swing Feel) so you play it cleanly without overthinking!</p>
+      <div id="lieGrid" class="lie-grid" style="margin-top:8px;"></div>
+      <div id="lieDetail" class="lie-card-detail" style="margin-top:10px;"></div>
+    </details>
 
     <div class="card" style="border-color:rgba(245,158,11,0.55);background:linear-gradient(135deg,rgba(6,78,59,0.55),rgba(15,23,42,0.9));">
       <h3 class="section-title">🍻 Playing With Mates or a Social Club?</h3>
@@ -387,7 +489,7 @@
 
 <nav class="bottom-nav">
   <button class="nav-btn active" data-tab="tab-swing" type="button"><span class="ico">🎯</span>Swing</button>
-  <button class="nav-btn" data-tab="tab-lies" type="button"><span class="ico">⛰️</span>Tricky Lies</button>
+  <button class="nav-btn" data-tab="tab-caddy" type="button"><span class="ico">📍</span>Caddy</button>
   <button class="nav-btn" data-tab="tab-practice" type="button"><span class="ico">📊</span>Practice</button>
   <button class="nav-btn" data-tab="tab-short" type="button"><span class="ico">⛳</span>Short Game</button>
   <button class="nav-btn" data-tab="tab-mind" type="button"><span class="ico">🧠</span>Mind</button>
