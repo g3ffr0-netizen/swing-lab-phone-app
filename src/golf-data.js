@@ -160,7 +160,7 @@ export const BEGINNER_COACH_GUIDE = [
   {
     id: "roadmap",
     title: "🎯 The PGA Secret: Learn From the Hole Backward",
-    badge: "Modern Coach's Approach (Operation 36 Style)",
+    badge: "Modern Coach's Approach (Green-to-Tee Method)",
     bullets: [
       "<strong>Don't start on a 400 m tee with a Driver!</strong> Top PGA coaches build beginners from the green backward: Putting → Chipping → 7-Iron at the Driving Range → Quiet Par-3 or Twilight 9-Hole Course.",
       "<strong>Why it works:</strong> You learn real scoring touch and confidence on Day 1 instead of losing 12 balls in the bushes.",
@@ -215,11 +215,11 @@ export const BEGINNER_COACH_GUIDE = [
     badge: "Combine Physical + Mental From Shot #1",
     bullets: [
       "<strong>One Thought Only Over the Ball:</strong> Never juggle 4 swing tips at once — pick <strong>ONE</strong> simple feel cue (like <em>'smooth 1–2 tempo'</em> or <em>'eyes 1 inch in front'</em>).",
-      "<strong>The 3-Box Routine:</strong> Plan behind the ball (<strong>Think Box</strong>) → Trust and swing over the ball (<strong>Play Box</strong>) → Reset in 10 seconds when the club clicks back in the bag (<strong>Memory Box</strong>).",
+      "<strong>The 3-Step Routine:</strong> Decide behind the ball (<strong>Plan Zone</strong>) → Trust and swing over the ball (<strong>Swing Zone</strong>) → Reset in 10 seconds when the club clicks back in the bag (<strong>Reset Zone</strong>).",
       "<strong>4-4-4-4 Box Breathing for Nerves:</strong> Nervous on the 1st tee or in front of strangers? Do 2 slow box breaths behind the ball — drops heart rate and softens tight hands in under 30 seconds!",
     ],
     jumpTab: "tab-mind",
-    jumpLabel: "Build My 3-Box Routine in 🧠 Mind Coach →",
+    jumpLabel: "Build My 3-Step Routine in 🧠 Mind Coach →",
   },
   {
     id: "etiquette",

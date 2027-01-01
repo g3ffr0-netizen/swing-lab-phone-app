@@ -77,7 +77,7 @@ function renderDomProfile() {
   const crossEye = domProfile.swingSide !== domProfile.domEye;
   const leadHandDom = domProfile.swingSide !== domProfile.domHand;
   const eyeTip = crossEye
-    ? `Cross-Dominant Front Eye (${domProfile.domEye} Eye / ${domProfile.swingSide} Swing — like Jack Nicklaus & Tiger!): Great view of the target! Allow a slight head swivel on the backswing and lock your eye <strong>1 inch (2.5 cm) IN FRONT of the ball on irons</strong> to compress ball-first.`
+    ? `Cross-Dominant Front Eye (${domProfile.domEye} Eye / ${domProfile.swingSide} Swing — like many Major champions!): Great view of the target! Allow a slight head swivel on the backswing and lock your eye <strong>1 inch (2.5 cm) IN FRONT of the ball on irons</strong> to compress ball-first.`
     : `Same-Side Dominant Eye (${domProfile.domEye} Eye / ${domProfile.swingSide} Swing): Keep your head steady and focus <strong>1 inch (2.5 cm) IN FRONT of the ball on irons</strong> so your swing bottoms out cleanly ahead of the ball.`;
   const handTip = leadHandDom
     ? `Lead-Arm Power (${domProfile.domHand} Hand): Let your strong lead arm pull the handle through impact instead of pushing with your trail hand!`
@@ -1097,9 +1097,9 @@ function initRoutineBuilder() {
     myRoutineCard.innerHTML =
       `<div style="font-size:13px;font-weight:900;color:#fde68a;">📋 My On-Course Pre-Shot Routine Card</div>` +
       `<div style="font-size:13px;line-height:1.5;">` +
-      `<div><strong>1. 🧠 Think Box:</strong> ${mindData.routine.thinkCue}</div>` +
-      `<div><strong>2. 🎯 Play Box:</strong> ${mindData.routine.playCue}</div>` +
-      `<div><strong>3. 🧹 Memory Box:</strong> ${mindData.routine.memoryCue}</div>` +
+      `<div><strong>1. 🧠 Plan Zone:</strong> ${mindData.routine.thinkCue}</div>` +
+      `<div><strong>2. 🎯 Swing Zone:</strong> ${mindData.routine.playCue}</div>` +
+      `<div><strong>3. 🧹 Reset Zone:</strong> ${mindData.routine.memoryCue}</div>` +
       (mindData.routine.customCue ? `<div style="margin-top:4px;color:#6ee7b7;"><strong>⚡ Personal Trigger:</strong> ${mindData.routine.customCue}</div>` : "") +
       `</div>`;
   };

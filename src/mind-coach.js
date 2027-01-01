@@ -1,6 +1,6 @@
 /**
  * 🧠 Swing Lab Mind Coach — Plain-English Tour Psychology Guide,
- * Personal 3-Box Pre-Shot Routine Builder (VISION54 + Rotella + Morris),
+ * Personal 3-Step Pre-Shot Routine Builder (Plan → Swing → Reset),
  * and 18-Hole Routine Adherence vs. Score Proof Tracker (100% Offline).
  */
 
@@ -27,17 +27,17 @@ export const MIND_COACH_BENEFITS = [
 
 export const ROUTINE_BOXES = [
   {
-    box: "Step 1 · 🧠 THINK BOX (Behind the Ball)",
-    when: "Planning Zone — Logic ON",
+    box: "Step 1 · 🧠 PLAN ZONE (Behind the Ball)",
+    when: "Decision Zone — Logic ON",
     steps: "Check wind, lie, and safe miss. Pick your club and the SMALLEST target you can see (a tree branch, not just 'the fairway'). Take 1 smooth rehearsal swing. Once you step past the ball, decision time is OVER.",
   },
   {
-    box: "Step 2 · 🎯 PLAY BOX (Over the Ball)",
+    box: "Step 2 · 🎯 SWING ZONE (Over the Ball)",
     when: "Execution Zone — Logic OFF, Athlete ON",
     steps: "Walk in with zero doubt. One calm look at your target, lock your eyes on your spot (like 1 inch in front of the ball on irons), hold JUST ONE simple feel cue, exhale softly, and swing!",
   },
   {
-    box: "Step 3 · 🧹 MEMORY BOX (After the Shot)",
+    box: "Step 3 · 🧹 RESET ZONE (After the Shot)",
     when: "10-Second Reset Switch",
     steps: "Watch the ball finish. Take 1 objective note (no anger or self-roasting!), then trigger your physical reset — when the club clicks back in the bag (or glove comes off), that shot is officially history.",
   },
