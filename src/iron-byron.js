@@ -90,11 +90,19 @@ export function solveTwoBoneIK(root, target, l1, l2, pole) {
 // ---------- club / stance tables ----------
 function clubSpecs(clubType = "7-Iron") {
   const c = String(clubType);
-  if (/driver/i.test(c)) return { name: "Driver", L: 1.12, half: 0.26, isDriver: true, ballFwd: 0.09, teeY: 0.05 };
-  if (/hybrid|wood/i.test(c)) return { name: "Hybrid", L: 1.03, half: 0.23, isDriver: false, ballFwd: 0.04, teeY: 0.021 };
-  if (/sand/i.test(c)) return { name: "Sand Wedge", L: 0.89, half: 0.17, isDriver: false, ballFwd: -0.05, teeY: 0.021 };
-  if (/wedge/i.test(c)) return { name: "Pitching Wedge", L: 0.90, half: 0.18, isDriver: false, ballFwd: -0.03, teeY: 0.021 };
-  return { name: "7-Iron", L: 0.94, half: 0.20, isDriver: false, ballFwd: -0.04, teeY: 0.021 };
+  if (/driver/i.test(c)) {
+    return { name: "Driver", L: 1.12, half: 0.26, isDriver: true, ballFwd: 0.09, teeY: 0.05, carryM: 235, dist3D: 46, apex3D: 5.0, bounceH: 0.55, bounceFwd: 5.5 };
+  }
+  if (/hybrid|wood/i.test(c)) {
+    return { name: "Hybrid", L: 1.03, half: 0.23, isDriver: false, ballFwd: 0.04, teeY: 0.021, carryM: 196, dist3D: 35, apex3D: 4.5, bounceH: 0.42, bounceFwd: 4.0 };
+  }
+  if (/sand/i.test(c)) {
+    return { name: "Sand Wedge", L: 0.89, half: 0.17, isDriver: false, ballFwd: -0.05, teeY: 0.021, carryM: 94, dist3D: 15, apex3D: 4.7, bounceH: 0.18, bounceFwd: 1.1 };
+  }
+  if (/wedge/i.test(c)) {
+    return { name: "Pitching Wedge", L: 0.90, half: 0.18, isDriver: false, ballFwd: -0.03, teeY: 0.021, carryM: 118, dist3D: 19, apex3D: 4.8, bounceH: 0.22, bounceFwd: 1.5 };
+  }
+  return { name: "7-Iron", L: 0.94, half: 0.20, isDriver: false, ballFwd: -0.04, teeY: 0.021, carryM: 152, dist3D: 26, apex3D: 4.7, bounceH: 0.30, bounceFwd: 2.4 };
 }
 
 // ---------- timing keyframes (t in [0,1]; impact at 0.66) ----------
@@ -129,13 +137,14 @@ function chestFrame(shoulderTurnDeg, spineDir) {
 
 function cameraRig(camera, w, h) {
   const dtl = camera === "dtl";
+  // Pull DTL camera back ~15% with extra headroom so even Driver top-of-backswing never clips top edge
   return {
     yaw: dtl ? 1.36 : 0.24,
-    pitch: dtl ? 0.10 : 0.13,
-    cx: w * (dtl ? 0.46 : 0.48),
-    gy: h * 0.85,
-    S: h * 0.325,
-    D: 9,
+    pitch: dtl ? 0.11 : 0.13,
+    cx: w * (dtl ? 0.43 : 0.48),
+    gy: h * (dtl ? 0.88 : 0.86),
+    S: h * (dtl ? 0.275 : 0.315),
+    D: dtl ? 10.5 : 9,
     c0: [0.02, 0, 0.25],
   };
 }
@@ -357,24 +366,146 @@ export function computeByronPose(t, missType = "Slice / Push Right", variant = "
   };
 }
 
-// ---------- shot physics for the ProTracer ball flight ----------
-function shotProfile(missType, variant) {
+// ---------- shot physics for the Toptracer 3D ball flight & Carry HUD ----------
+export function computeShotTelemetry(clubType = "7-Iron", missType = "Slice / Push Right", variant = "perfect", swingSide = "Right") {
+  const club = clubSpecs(clubType);
+  const isLefty = swingSide === "Left";
+  const rightWord = isLefty ? "Left" : "Right";
+  const leftWord = isLefty ? "Right" : "Left";
+
   if (variant === "fault") {
-    if (missType === "Slice / Push Right") return { carry: 0.75, apex: 0.55, curve: 0.9, kind: "slice" };
-    if (missType === "Hook / Pull Left") return { carry: 0.85, apex: 0.35, curve: -0.9, kind: "hook" };
-    if (missType === "Fat / Chunky") return { carry: 0.35, apex: 0.30, curve: 0.05, kind: "fat" };
-    if (missType === "Thin / Topped") return { carry: 0.95, apex: 0.10, curve: 0.0, kind: "thin" };
+    if (missType === "Slice / Push Right") {
+      const carryM = Math.round(club.carryM * 0.84);
+      const offM = Math.round(club.carryM * 0.158);
+      return {
+        carryM,
+        offlineM: offM,
+        dist3D: club.dist3D * 0.84,
+        apex3D: club.apex3D * 0.82,
+        lateral3D: club.dist3D * 0.28,
+        bounceH: club.bounceH * 0.75,
+        bounceFwd: club.bounceFwd * 0.8,
+        kind: "slice",
+        isMiss: true,
+        label: `🔴 ${carryM}m · ${offM}m ${rightWord}`,
+      };
+    }
+    if (missType === "Hook / Pull Left") {
+      const carryM = Math.round(club.carryM * 0.88);
+      const offM = Math.round(club.carryM * 0.138);
+      return {
+        carryM,
+        offlineM: -offM,
+        dist3D: club.dist3D * 0.88,
+        apex3D: club.apex3D * 0.62,
+        lateral3D: -club.dist3D * 0.25,
+        bounceH: club.bounceH * 0.95,
+        bounceFwd: club.bounceFwd * 1.15,
+        kind: "hook",
+        isMiss: true,
+        label: `🔴 ${carryM}m · ${offM}m ${leftWord}`,
+      };
+    }
+    if (missType === "Fat / Chunky") {
+      const carryM = Math.round(club.carryM * 0.45);
+      return {
+        carryM,
+        offlineM: 4,
+        dist3D: Math.max(7, club.dist3D * 0.36),
+        apex3D: club.apex3D * 0.36,
+        lateral3D: club.dist3D * 0.04,
+        bounceH: 0.14,
+        bounceFwd: 1.0,
+        kind: "fat",
+        isMiss: true,
+        label: `🔴 ${carryM}m · Chunked`,
+      };
+    }
+    if (missType === "Thin / Topped") {
+      const carryM = Math.round(club.carryM * 0.83);
+      return {
+        carryM,
+        offlineM: 0,
+        dist3D: club.dist3D * 0.86,
+        apex3D: Math.max(0.55, club.apex3D * 0.17),
+        lateral3D: club.dist3D * 0.02,
+        bounceH: club.bounceH * 1.35,
+        bounceFwd: club.bounceFwd * 1.7,
+        kind: "thin",
+        isMiss: true,
+        label: `🔴 ${carryM}m · Low Burner`,
+      };
+    }
   }
-  if (variant === "exaggerate") return { carry: 1.15, apex: 0.95, curve: -0.25, kind: "draw" };
-  return { carry: 1.1, apex: 0.9, curve: 0.0, kind: "straight" };
+
+  if (variant === "exaggerate") {
+    const carryM = Math.round(club.carryM * 1.03);
+    const offM = Math.max(3, Math.round(club.carryM * 0.025));
+    return {
+      carryM,
+      offlineM: -offM,
+      dist3D: club.dist3D * 1.03,
+      apex3D: club.apex3D * 1.04,
+      lateral3D: -club.dist3D * 0.055,
+      bounceH: club.bounceH,
+      bounceFwd: club.bounceFwd * 1.05,
+      kind: "draw",
+      isMiss: false,
+      label: `🟡 ${carryM}m · ${offM}m Draw`,
+    };
+  }
+
+  return {
+    carryM: club.carryM,
+    offlineM: 0,
+    dist3D: club.dist3D,
+    apex3D: club.apex3D,
+    lateral3D: 0,
+    bounceH: club.bounceH,
+    bounceFwd: club.bounceFwd,
+    kind: "straight",
+    isMiss: false,
+    label: `🟢 ${club.carryM}m · Straight`,
+  };
 }
 
-function ballFlightPos(ball, u, prof) {
-  const e = 1 - Math.pow(1 - u, 1.6);
-  const X = ball[0] + 2.1 * prof.carry * e;
-  const Y = ball[1] + prof.apex * Math.sin(Math.PI * Math.pow(u, 0.85));
-  const Z = ball[2] + prof.curve * 0.9 * Math.pow(u, 2.0);
-  return [X, Math.max(0.021, Y), Z];
+/**
+ * 3D ball trajectory with realistic aerodynamic drag, lateral spin curve, and landing bounce.
+ * u in [0, 1]: 0..0.84 airborne flight, 0.84..1.00 touchdown bounce & settle.
+ */
+export function ballFlightPos(ball, u, prof) {
+  const uu = clamp(u, 0, 1);
+  const landU = 0.84;
+  if (uu <= landU) {
+    const a = uu / landU;
+    const e = 1 - Math.pow(1 - a, 1.45);
+    const X = ball[0] + prof.dist3D * e;
+    const Y = ball[1] + prof.apex3D * Math.sin(Math.PI * Math.pow(a, 0.82));
+    // Slight initial launch line + late spin curvature (banana slice / diving hook)
+    const curveShape = prof.kind === "slice"
+      ? 0.15 * a + 0.85 * Math.pow(a, 2.2)
+      : prof.kind === "hook"
+      ? 0.25 * a + 0.75 * Math.pow(a, 1.9)
+      : Math.pow(a, 1.8);
+    const Z = ball[2] + prof.lateral3D * curveShape;
+    return [X, Math.max(0.021, Y), Z];
+  }
+
+  // Landing bounce + micro-settle rollout
+  const b = (uu - landU) / (1 - landU);
+  const landX = ball[0] + prof.dist3D;
+  const landZ = ball[2] + prof.lateral3D;
+  const latDrift = prof.lateral3D * 0.08 * b;
+  if (b < 0.65) {
+    const b1 = b / 0.65;
+    const X = landX + prof.bounceFwd * 0.72 * b1;
+    const Y = 0.021 + prof.bounceH * Math.sin(Math.PI * b1);
+    return [X, Y, landZ + latDrift];
+  }
+  const b2 = (b - 0.65) / 0.35;
+  const X = landX + prof.bounceFwd * (0.72 + 0.28 * b2);
+  const Y = 0.021 + prof.bounceH * 0.24 * Math.sin(Math.PI * b2);
+  return [X, Y, landZ + latDrift];
 }
 
 // ---------- drawing ----------
@@ -462,6 +593,8 @@ export class IronByronSim {
     this.rafId = null;
     this._bg = null;
     this._bgKey = "";
+    this._finishHold = 0;
+    this.finishHoldSec = 1.25;
   }
 
   start() {
@@ -471,13 +604,40 @@ export class IronByronSim {
       const dt = Math.min(0.05, (ts - this.lastTs) / 1000);
       this.lastTs = ts;
       if (this.playing) {
-        this.t = (this.t + dt * 0.42 * this.speed) % 1.0;
-        if (this.onTick) this.onTick(this.t);
+        if (this.t >= 1.0) {
+          // Hold Brian's balanced finish ~1.25s so the ball finishes its full flight + landing bounce
+          this._finishHold += dt;
+          if (this._finishHold >= this.finishHoldSec) {
+            this._finishHold = 0;
+            this.t = 0;
+            if (this.onTick) this.onTick(this.t);
+          }
+        } else {
+          this._finishHold = 0;
+          const nextT = this.t + dt * 0.42 * this.speed;
+          if (nextT >= 1.0) {
+            this.t = 1.0;
+          } else {
+            this.t = nextT;
+          }
+          if (this.onTick) this.onTick(this.t);
+        }
       }
       this.draw();
       this.rafId = requestAnimationFrame(loop);
     };
     this.rafId = requestAnimationFrame(loop);
+  }
+
+  _flightProgress() {
+    if (this.t <= 0.665) return 0;
+    const followFrac = clamp((this.t - 0.665) / 0.335, 0, 1);
+    if (!this.playing && this._finishHold === 0) {
+      // Manual scrubber maps full post-impact [0.665..1.0] across entire flight + bounce
+      return followFrac;
+    }
+    const holdFrac = clamp(this._finishHold / Math.max(0.1, this.finishHoldSec), 0, 1);
+    return clamp(followFrac * 0.42 + holdFrac * 0.58, 0, 1);
   }
 
   _opts() {
@@ -872,14 +1032,60 @@ export class IronByronSim {
     ctx.restore();
   }
 
+  _drawTracerRibbon(ball, u, prof, rig, palette, alphaScale = 1) {
+    const ctx = this.ctx;
+    const n = 40;
+    const pts = [];
+    for (let i = 0; i <= n; i++) {
+      pts.push(project3D(ballFlightPos(ball, (i / n) * u, prof), rig));
+    }
+    ctx.save();
+    ctx.lineCap = "round";
+    ctx.lineJoin = "round";
+    // Outer Toptracer glow ribbon
+    for (let i = 1; i < pts.length; i++) {
+      const f = i / pts.length;
+      const perspW = clamp(pts[i].s / 135, 0.25, 1.3);
+      ctx.strokeStyle = palette.glow.replace("A", String((0.10 + 0.34 * f) * alphaScale));
+      ctx.lineWidth = (4.2 + 5.0 * f) * perspW;
+      ctx.beginPath();
+      ctx.moveTo(pts[i - 1].x, pts[i - 1].y);
+      ctx.lineTo(pts[i].x, pts[i].y);
+      ctx.stroke();
+    }
+    // Bright Toptracer core ribbon
+    for (let i = 1; i < pts.length; i++) {
+      const f = i / pts.length;
+      const perspW = clamp(pts[i].s / 135, 0.25, 1.25);
+      ctx.strokeStyle = palette.core.replace("A", String((0.25 + 0.72 * f) * alphaScale));
+      ctx.lineWidth = (1.3 + 2.4 * f) * perspW;
+      ctx.beginPath();
+      ctx.moveTo(pts[i - 1].x, pts[i - 1].y);
+      ctx.lineTo(pts[i].x, pts[i].y);
+      ctx.stroke();
+    }
+    // Touchdown landing ring once the ball hits the fairway/green (u >= 0.84)
+    if (u >= 0.84 && alphaScale >= 0.8) {
+      const landAge = clamp((u - 0.84) / 0.16, 0, 1);
+      const lp = project3D(ballFlightPos(ball, 0.84, prof), rig);
+      const ringR = Math.max(2.5, (0.28 + 0.55 * landAge) * lp.s);
+      ctx.strokeStyle = palette.core.replace("A", String(0.75 * (1 - landAge * 0.65)));
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.ellipse(lp.x, lp.y, ringR, ringR * 0.35, 0, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+
   _drawBallAndImpact(pose, variant) {
     const ctx = this.ctx;
     const rig = pose.rig;
     const ball = pose.joints3D.ball;
-    const prof = shotProfile(this.missType, variant);
+    const prof = computeShotTelemetry(this.clubType, this.missType, variant, this.swingSide);
     const t = this.t;
     const launched = t > 0.665;
-    const u = launched ? clamp((t - 0.665) / 0.335, 0, 1) : 0;
+    const u = launched ? this._flightProgress() : 0;
 
     // tee for driver / 1" compression marker for irons
     if (pose.isDriver) {
@@ -899,30 +1105,33 @@ export class IronByronSim {
       ctx.fill();
     }
 
-    // ProTracer ribbon after launch
-    if (launched) {
-      const pts = [];
-      const n = 28;
-      for (let i = 0; i <= n; i++) pts.push(project3D(ballFlightPos(ball, (i / n) * u, prof), rig));
-      ctx.lineCap = "round";
-      for (let i = 1; i < pts.length; i++) {
-        const f = i / pts.length;
-        ctx.strokeStyle = `rgba(251,191,36,${0.15 + 0.8 * f})`;
-        ctx.lineWidth = 1 + 2.4 * f;
-        ctx.beginPath();
-        ctx.moveTo(pts[i - 1].x, pts[i - 1].y);
-        ctx.lineTo(pts[i].x, pts[i].y);
-        ctx.stroke();
+    const TRACER_COLORS = {
+      perfect: { glow: "rgba(34,197,94,A)", core: "rgba(187,247,208,A)" },
+      fault: { glow: "rgba(239,68,68,A)", core: "rgba(254,202,202,A)" },
+      exaggerate: { glow: "rgba(245,158,11,A)", core: "rgba(254,240,138,A)" },
+    };
+
+    // Toptracer ribbon(s) after launch
+    if (launched && u > 0.01) {
+      // In compare mode, show faint green Perfect reference arc behind the glowing red Miss arc
+      if (variant === "fault") {
+        const refProf = computeShotTelemetry(this.clubType, this.missType, "perfect", this.swingSide);
+        this._drawTracerRibbon(ball, u, refProf, rig, TRACER_COLORS.perfect, 0.32);
       }
+      const pal = TRACER_COLORS[variant] || TRACER_COLORS.perfect;
+      this._drawTracerRibbon(ball, u, prof, rig, pal, 1.0);
     }
-    // the ball itself (dimpled with a highlight)
-    const bp = project3D(launched ? ballFlightPos(ball, u, prof) : ball, rig);
-    const br = (0.0215 + (launched ? 0 : 0.004)) * bp.s;
-    ctx.fillStyle = "rgba(0,0,0,0.25)";
+
+    // The ball itself with true 3D perspective shrinking as it flies down the fairway
+    const bPos3D = launched ? ballFlightPos(ball, u, prof) : ball;
+    const bp = project3D(bPos3D, rig);
+    const br = Math.max(1.8, (0.024 + (launched ? 0 : 0.004)) * bp.s);
     if (launched) {
-      const gp = project3D([ballFlightPos(ball, u, prof)[0], 0, ballFlightPos(ball, u, prof)[2]], rig);
+      const gp = project3D([bPos3D[0], 0.0, bPos3D[2]], rig);
+      const shadowScale = clamp(1 - bPos3D[1] / 12, 0.35, 1.0);
+      ctx.fillStyle = `rgba(0,0,0,${0.28 * shadowScale})`;
       ctx.beginPath();
-      ctx.ellipse(gp.x, gp.y, br * 1.3, br * 0.45, 0, 0, Math.PI * 2);
+      ctx.ellipse(gp.x, gp.y, br * 1.35 * shadowScale, Math.max(1, br * 0.45 * shadowScale), 0, 0, Math.PI * 2);
       ctx.fill();
     }
     const bg = ctx.createRadialGradient(bp.x - br * 0.35, bp.y - br * 0.35, br * 0.1, bp.x, bp.y, br);
@@ -930,13 +1139,13 @@ export class IronByronSim {
     bg.addColorStop(1, "#cbd5e1");
     ctx.fillStyle = bg;
     ctx.beginPath();
-    ctx.arc(bp.x, bp.y, Math.max(2, br), 0, Math.PI * 2);
+    ctx.arc(bp.x, bp.y, br, 0, Math.PI * 2);
     ctx.fill();
 
     // impact flash + divot particles
     if (t > 0.65 && t < 0.80) {
       const k = (t - 0.65) / 0.15;
-      const low = project3D([pose.divotX - (variant === "fault" && this.missType === "Fat / Chunky" ? 0 : 0), 0.02, ball[2]], rig);
+      const low = project3D([pose.divotX, 0.02, ball[2]], rig);
       if (k < 0.35) {
         ctx.fillStyle = `rgba(255,244,200,${0.9 * (1 - k / 0.35)})`;
         ctx.beginPath();
@@ -1030,7 +1239,24 @@ export class IronByronSim {
     ctx.font = "bold 12px system-ui, sans-serif";
     ctx.fillText(`HIPS ${m.hipTurnDeg >= 0 ? "+" : ""}${m.hipTurnDeg.toFixed(0)}° · CHEST ${m.shoulderTurnDeg >= 0 ? "+" : ""}${m.shoulderTurnDeg.toFixed(0)}° · X-FACTOR ${m.xFactorDeg.toFixed(0)}°`, w - 155, h - 19);
 
-    if (!main.isDriver) {
+    // Toptracer Carry HUD pill after impact
+    if (this.t > 0.67) {
+      const flightU = this._flightProgress();
+      const tel = computeShotTelemetry(this.clubType, this.missType, variant, this.swingSide);
+      const liveCarry = Math.round(tel.carryM * clamp(flightU / 0.84, 0, 1));
+      const suffix = tel.label.split("·").slice(1).join("·").trim();
+      const icon = variant === "fault" ? "🔴" : variant === "exaggerate" ? "🟡" : "🟢";
+      const hudTxt = `${icon} ${liveCarry}m · ${suffix}`;
+      const strokeCol = variant === "fault" ? "rgba(248,113,113,0.85)" : variant === "exaggerate" ? "rgba(251,191,36,0.85)" : "rgba(52,211,153,0.85)";
+      const textCol = variant === "fault" ? "#fecaca" : variant === "exaggerate" ? "#fde68a" : "#86efac";
+      pill(10, h - 38, 224, 28, "rgba(5,18,13,0.84)", strokeCol);
+      ctx.fillStyle = textCol;
+      ctx.font = "bold 13px system-ui, sans-serif";
+      ctx.textAlign = "left";
+      ctx.fillText(hudTxt, 20, h - 19);
+    }
+
+    if (!main.isDriver && this.t <= 0.67) {
       ctx.fillStyle = "#fde68a";
       ctx.font = "bold 12px system-ui, sans-serif";
       ctx.textAlign = "left";

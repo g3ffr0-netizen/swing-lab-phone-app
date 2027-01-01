@@ -6,7 +6,7 @@ import { fileURLToPath } from "node:url";
 import { SKILL_LEVELS, SIMPLE_TRICKY_LIES, SHORT_GAME_DRILLS, PRACTICE_REALITY_TIERS, BEGINNER_COACH_GUIDE } from "../src/golf-data.js";
 import { computePracticeVsColdStats } from "../src/practice-tracker.js";
 import { analyzeSwingPlainEnglish } from "../src/swing-coach.js";
-import { BYRON_FAULTS, computeByronPose, getSwingPhaseLabel, IronByronSim } from "../src/iron-byron.js";
+import { BYRON_FAULTS, computeByronPose, computeShotTelemetry, ballFlightPos, project3D, getSwingPhaseLabel, IronByronSim } from "../src/iron-byron.js";
 import { MIND_COACH_BENEFITS, ROUTINE_BOXES, computeRoutineProofStats, formatRelPar } from "../src/mind-coach.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -54,7 +54,7 @@ assert.ok(html.includes('id="domHandSel"') && html.includes('id="domEyeSel"'), "
 assert.ok(html.includes('id="byronCamSel"') && html.includes('id="byronLookSel"') && html.includes('width="720"'), "Expected 3D AIron Brian camera/look controls and Retina 720 canvas");
 assert.ok(html.includes("AIron Brian") && !/Iron Byron/i.test(html), "Expected AIron Brian branding with zero Iron Byron trademark text in index.html");
 const swSrc = fs.readFileSync(path.join(root, "sw.js"), "utf8");
-assert.ok(swSrc.includes("swing-lab-v16") && swSrc.includes("./src/mind-coach.js"), "Expected sw.js cache bumped to swing-lab-v16 with mind-coach.js");
+assert.ok(swSrc.includes("swing-lab-v17") && swSrc.includes("./src/mind-coach.js"), "Expected sw.js cache bumped to swing-lab-v17 with mind-coach.js");
 assert.ok(html.includes('href="/social-golf-captain-app/"') && html.includes('id="linkSocialGolf"'), "Expected Social Golf Captain cross-link in Practice tab");
 assert.ok(html.includes("Just Checking (No Specific Miss)") && html.includes('value="find_miss"'), "Expected Just Checking and Find My Miss options");
 assert.ok(BEGINNER_COACH_GUIDE.length >= 6, "Expected full PGA Beginner Coach Guide chapters");
@@ -106,6 +106,58 @@ for (const mode of ["compare", "exaggerate", "perfect"]) {
     }
   }
 }
+
+// 7b. Validate v17 Toptracer ball flight, club-scaled carry, landing bounce, DTL perspective shrinking & DTL clubhead headroom
+const telDrv = computeShotTelemetry("Driver", "Slice / Push Right", "perfect");
+const telHyb = computeShotTelemetry("Hybrid", "Slice / Push Right", "perfect");
+const tel7i = computeShotTelemetry("7-Iron", "Slice / Push Right", "perfect");
+const telPW = computeShotTelemetry("Pitching Wedge", "Slice / Push Right", "perfect");
+const telSW = computeShotTelemetry("Sand Wedge", "Slice / Push Right", "perfect");
+assert.ok(telDrv.carryM >= 230 && telDrv.carryM > telHyb.carryM && telHyb.carryM > tel7i.carryM && tel7i.carryM > telPW.carryM && telPW.carryM > telSW.carryM);
+assert.equal(tel7i.label, "🟢 152m · Straight");
+
+const telSlice = computeShotTelemetry("7-Iron", "Slice / Push Right", "fault");
+const telHook = computeShotTelemetry("7-Iron", "Hook / Pull Left", "fault");
+const telFat = computeShotTelemetry("7-Iron", "Fat / Chunky", "fault");
+const telThin = computeShotTelemetry("7-Iron", "Thin / Topped", "fault");
+assert.ok(telSlice.lateral3D > 0 && telSlice.label.includes("🔴") && telSlice.label.includes("Right"));
+assert.ok(telHook.lateral3D < 0 && telHook.label.includes("🔴") && telHook.label.includes("Left"));
+assert.ok(telFat.carryM < tel7i.carryM * 0.55 && telThin.apex3D < tel7i.apex3D * 0.25);
+
+// Landing bounce & DTL perspective shrinking
+const dtlPose = computeByronPose(0.66, "Slice / Push Right", "perfect", { camera: "dtl", clubType: "7-Iron" });
+const bStart = ballFlightPos(dtlPose.joints3D.ball, 0.0, tel7i);
+const bApex = ballFlightPos(dtlPose.joints3D.ball, 0.42, tel7i);
+const bLand = ballFlightPos(dtlPose.joints3D.ball, 0.84, tel7i);
+const bBounce = ballFlightPos(dtlPose.joints3D.ball, 0.892, tel7i);
+assert.ok(bApex[1] > 4.0, `7-Iron apex should clear 4m visually, got ${bApex[1]}`);
+assert.ok(bLand[1] < 0.1, `Ball must touch down at u=0.84, got y=${bLand[1]}`);
+assert.ok(bBounce[1] > bLand[1] + 0.15, `Ball must bounce upward after touchdown, got ${bBounce[1]}`);
+const pStart = project3D(bStart, dtlPose.rig);
+const pLand = project3D(bLand, dtlPose.rig);
+assert.ok(pLand.s < pStart.s * 0.45, `DTL ball must shrink in 3D perspective (start=${pStart.s.toFixed(1)}, land=${pLand.s.toFixed(1)})`);
+
+// DTL camera headroom check: clubhead must NEVER clip off top edge (y > 12px) even for Driver at top of backswing!
+for (const club of ["7-Iron", "Driver"]) {
+  for (let step = 0; step <= 25; step++) {
+    const t = step / 25;
+    const p = computeByronPose(t, "Slice / Push Right", "perfect", { camera: "dtl", clubType: club, width: 720, height: 480 });
+    assert.ok(p.club.y > 12, `DTL clubhead clipped top edge for ${club} at t=${t.toFixed(2)}: club.y=${p.club.y.toFixed(1)}`);
+  }
+}
+
+// Balanced finish hold (~1.25s) & Carry HUD text rendered post-impact
+assert.ok(sim.finishHoldSec >= 1.2, `Expected >=1.2s finish hold, got ${sim.finishHoldSec}`);
+const drawnTexts = [];
+const hudCtx = { ...mockCtx, fillText(txt) { drawnTexts.push(String(txt)); } };
+const hudSim = new IronByronSim({ width: 720, height: 480, getContext: () => hudCtx });
+hudSim.mode = "perfect"; hudSim.camera = "dtl"; hudSim.clubType = "7-Iron"; hudSim.t = 1.0; hudSim._finishHold = 1.2;
+hudSim.draw();
+assert.ok(drawnTexts.some((s) => s.includes("🟢 152m · Straight")), `Expected green Carry HUD readout, saw: ${drawnTexts.join(" | ")}`);
+drawnTexts.length = 0;
+hudSim.mode = "compare"; hudSim.missType = "Slice / Push Right";
+hudSim.draw();
+assert.ok(drawnTexts.some((s) => s.includes("🔴 128m · 24m Right")), `Expected red Slice Carry HUD readout, saw: ${drawnTexts.join(" | ")}`);
 
 // 8. Validate Mind Coach Guide & Hole-by-Hole Routine Proof math
 assert.equal(MIND_COACH_BENEFITS.length, 4);
