@@ -27,13 +27,28 @@ import {
   formatRelPar,
 } from "./mind-coach.js";
 import {
-  CADDY_LIES,
   DEFAULT_BAG,
+  getLiesForTier,
+  loadNerdUnlocks,
+  saveNerdUnlocks,
+  getNerdUnlockStatus,
+  getCaddyTierConfig,
   loadCaddyBag,
   saveCaddyBag,
   computeGpsDistanceM,
   computeCaddyRecommendation,
 } from "./caddy.js";
+import {
+  loadSavedCourses,
+  saveCourseToDb,
+  getActiveCourseId,
+  setActiveCourseId,
+  upsertCustomGreenCentre,
+  computeHoleDistances,
+  searchCoursesByName,
+  findNearbyCourses,
+  downloadCourseFromOsm,
+} from "./course-db.js";
 
 const PROFILE_KEY = "swinglab_dom_profile_v1";
 let activeLevelIdx = 0;
@@ -93,15 +108,20 @@ const activeLevelSub = document.getElementById("activeLevelSub");
 const mindLevelCue = document.getElementById("mindLevelCue");
 
 function renderLevels() {
+  const nerdSt = getNerdUnlockStatus(nerdUnlocks);
   levelStrip.innerHTML = "";
   SKILL_LEVELS.forEach((lvl, idx) => {
     const b = document.createElement("button");
     b.type = "button";
     b.className = `lvl-btn${idx === activeLevelIdx ? " active" : ""}`;
-    b.textContent = lvl.short;
+    b.textContent = idx === 3 && !nerdSt.unlocked ? `🔒 ${lvl.short}` : lvl.short;
     b.addEventListener("click", () => {
       activeLevelIdx = idx;
+      if (idx === 3 && !getNerdUnlockStatus(nerdUnlocks).unlocked && nerdChecklistPanel) {
+        nerdChecklistOpen = true;
+      }
       renderLevels();
+      if (typeof renderCaddy === "function") renderCaddy();
     });
     levelStrip.appendChild(b);
   });
@@ -135,34 +155,93 @@ function jumpToTrickyLieInPractice(lieId) {
   }
 }
 
-// 📍 Smart Caddy & On-Course GPS Rangefinder HUD
+// 📍 Level-Gated Smart Caddy, Earned Full Nerd Mode & Offline Course GPS
+let nerdUnlocks = loadNerdUnlocks();
+let nerdChecklistOpen = false;
 let caddyRawDistM = 145;
+let caddyLiveFmb = null; // { front, middle, back, mode } from active course GPS
 let caddyLieId = "flat";
 let caddyWindDir = "calm";
 let caddyWindKmh = 0;
 let caddyElevM = 0;
 let caddyBag = loadCaddyBag();
 let caddyMarkedPin = null;
+let savedCourses = loadSavedCourses();
+let activeCourseId = getActiveCourseId();
+let activeCourseHole = 1;
 
+const caddyHudGrid = document.getElementById("caddyHudGrid");
+const caddyRawLbl = document.getElementById("caddyRawLbl");
 const caddyRawNum = document.getElementById("caddyRawNum");
 const caddyFmbSub = document.getElementById("caddyFmbSub");
+const caddyPlaysCard = document.getElementById("caddyPlaysCard");
 const caddyPlaysNum = document.getElementById("caddyPlaysNum");
 const caddyDeltaSub = document.getElementById("caddyDeltaSub");
 const caddyClubNum = document.getElementById("caddyClubNum");
 const caddyAltSub = document.getElementById("caddyAltSub");
+const caddyLiesSection = document.getElementById("caddyLiesSection");
 const caddyLieChips = document.getElementById("caddyLieChips");
 const caddyCueBox = document.getElementById("caddyCueBox");
 const caddyDistSlider = document.getElementById("caddyDistSlider");
 const caddyDistInput = document.getElementById("caddyDistInput");
+const caddyEnvRow = document.getElementById("caddyEnvRow");
 const caddyWindDirSel = document.getElementById("caddyWindDir");
+const caddyWindCrossOpt = document.getElementById("caddyWindCrossOpt");
+const caddyWindSpeedField = document.getElementById("caddyWindSpeedField");
 const caddyWindKmhSel = document.getElementById("caddyWindKmh");
 const caddyElevMSel = document.getElementById("caddyElevM");
-const caddyGpsBadge = document.getElementById("caddyGpsBadge");
+const caddyGpsMarkRow = document.getElementById("caddyGpsMarkRow");
 const caddyGpsStatus = document.getElementById("caddyGpsStatus");
+const caddyBagDetails = document.getElementById("caddyBagDetails");
 const caddyBagGrid = document.getElementById("caddyBagGrid");
+const caddyTierPill = document.getElementById("caddyTierPill");
+const btnNerdGatePill = document.getElementById("btnNerdGatePill");
+const nerdChecklistPanel = document.getElementById("nerdChecklistPanel");
 
-function setCaddyRawDist(val) {
+// Course GPS bar elements
+const activeCoursePill = document.getElementById("activeCoursePill");
+const courseSearchInput = document.getElementById("courseSearchInput");
+const courseSearchResults = document.getElementById("courseSearchResults");
+const savedCourseSel = document.getElementById("savedCourseSel");
+const caddyHoleLbl = document.getElementById("caddyHoleLbl");
+const courseDbStatus = document.getElementById("courseDbStatus");
+
+function awardNerdCheck(key) {
+  if (!nerdUnlocks[key]) {
+    nerdUnlocks = { ...nerdUnlocks, [key]: true };
+    saveNerdUnlocks(nerdUnlocks);
+    renderLevels();
+    renderCaddy();
+  }
+}
+
+function getActiveCourse() {
+  return savedCourses.find((c) => c.id === activeCourseId) || null;
+}
+
+function renderSavedCourseSelector() {
+  const active = getActiveCourse();
+  savedCourseSel.innerHTML = `<option value="">No course loaded (Manual)</option>` +
+    savedCourses
+      .map((c) => {
+        const tag = c.mode === "detailed" ? "Detailed" : "Basic";
+        const nHoles = Array.isArray(c.holes) ? c.holes.length : 0;
+        return `<option value="${c.id}"${c.id === activeCourseId ? " selected" : ""}>${c.name} (${nHoles}h · ${tag})</option>`;
+      })
+      .join("");
+  if (active) {
+    const holeObj = (active.holes || []).find((h) => Number(h.hole) === activeCourseHole);
+    activeCoursePill.textContent = `${active.name} · H${activeCourseHole}${active.mode === "detailed" ? " · Detailed" : " · Basic"}`;
+    caddyHoleLbl.textContent = `Hole ${activeCourseHole}${holeObj?.par ? ` (P${holeObj.par})` : ""}`;
+  } else {
+    activeCoursePill.textContent = "Manual · Basic";
+    caddyHoleLbl.textContent = `Hole ${activeCourseHole}`;
+  }
+}
+
+function setCaddyRawDist(val, fmbOverride = null) {
   caddyRawDistM = Math.max(5, Math.min(350, Math.round(Number(val) || 145)));
+  caddyLiveFmb = fmbOverride;
   caddyDistInput.value = String(caddyRawDistM);
   caddyDistSlider.value = String(Math.max(20, Math.min(250, caddyRawDistM)));
   renderCaddy();
@@ -180,44 +259,132 @@ function renderCaddyBagEditor() {
     .join("");
 }
 
+function renderNerdGateUI(nerdSt) {
+  if (nerdSt.unlocked) {
+    btnNerdGatePill.textContent = nerdSt.isOverride ? "🧠 Nerd Mode (Pro Override)" : "🧠 Full Nerd Mode (3/3)";
+    btnNerdGatePill.style.borderColor = "#34d399";
+    btnNerdGatePill.style.color = "#86efac";
+  } else {
+    btnNerdGatePill.textContent = `🔒 Nerd Mode (${nerdSt.passedCount}/${nerdSt.total})`;
+    btnNerdGatePill.style.borderColor = "rgba(251, 191, 36, 0.65)";
+    btnNerdGatePill.style.color = "#fde68a";
+  }
+
+  nerdChecklistPanel.style.display = nerdChecklistOpen ? "flex" : "none";
+  if (nerdChecklistOpen) {
+    nerdChecklistPanel.innerHTML =
+      `<div style="display:flex;justify-content:space-between;align-items:center;">` +
+      `<strong style="color:#fde68a;">🧠 Full Nerd Mode (L3 Caddy + Detailed Green Polygons)</strong>` +
+      `<button id="btnCloseNerdPanel" class="btn" type="button" style="min-height:28px;padding:2px 8px;font-size:11px;">✕</button>` +
+      `</div>` +
+      `<div style="color:#a7f3d0;font-size:12px;">${nerdSt.unlocked ? "✅ Unlocked! Select L3 · Single Fig above for full km/h wind, all 7 lies & directional green polygons." : "Pass 3 Coach Mastery Checks (or enable Coach Override in ⚙️ Settings):"}</div>` +
+      nerdSt.checks
+        .map(
+          (c) =>
+            `<div style="padding:5px 8px;background:#0a2018;border-radius:8px;border:1px solid ${c.passed ? "#34d399" : "#234c3d"};">` +
+            `<strong>${c.passed ? "✅" : "⬜"} ${c.label}</strong>` +
+            `<div style="font-size:11px;color:#cbd5e1;">${c.how}</div>` +
+            `</div>`
+        )
+        .join("");
+    const closeBtn = document.getElementById("btnCloseNerdPanel");
+    if (closeBtn) closeBtn.addEventListener("click", () => { nerdChecklistOpen = false; renderCaddy(); });
+  }
+}
+
 function renderCaddy() {
+  const nerdSt = getNerdUnlockStatus(nerdUnlocks);
+  const tier = getCaddyTierConfig(activeLevelIdx, nerdSt.unlocked);
+  const allowedLies = getLiesForTier(tier.effectiveLevel);
+  if (!allowedLies.some((l) => l.id === caddyLieId)) {
+    caddyLieId = "flat";
+  }
+
+  // Apply Level-Gated Progressive Disclosure
+  caddyTierPill.textContent = tier.tierLabel;
+  renderNerdGateUI(nerdSt);
+  renderSavedCourseSelector();
+
+  const effLieId = tier.showLies ? caddyLieId : "flat";
+  const effWindDir = tier.showWind ? (tier.showWindSpeed ? caddyWindDir : (caddyWindDir === "cross" ? "calm" : caddyWindDir)) : "calm";
+  const effWindKmh = !tier.showWind || effWindDir === "calm"
+    ? 0
+    : (tier.showWindSpeed ? caddyWindKmh : 15);
+  const effElevM = tier.showElev ? caddyElevM : 0;
+
   const rec = computeCaddyRecommendation({
     rawDistM: caddyRawDistM,
-    lieId: caddyLieId,
-    windKmh: caddyWindKmh,
-    windDir: caddyWindDir,
-    elevM: caddyElevM,
+    lieId: effLieId,
+    windKmh: effWindKmh,
+    windDir: effWindDir,
+    elevM: effElevM,
     bag: caddyBag,
     swingSide: domProfile.swingSide,
   });
 
+  // L0 Bare Minimum vs L1–L3 HUD layout
+  caddyHudGrid.classList.toggle("l0-simple", !tier.showPlaysLike);
+  caddyRawLbl.textContent = tier.showFmb ? "RAW DISTANCE" : "CENTRE OF GREEN";
   caddyRawNum.textContent = `${rec.rawDistM}m`;
-  caddyFmbSub.textContent = `F ${Math.max(5, rec.rawDistM - 10)} · M ${rec.rawDistM} · B ${rec.rawDistM + 10}`;
-  caddyPlaysNum.textContent = `${rec.playsLikeM}m`;
-  caddyDeltaSub.textContent = rec.deltaM === 0
-    ? rec.breakdown
-    : `${rec.deltaM > 0 ? "+" : ""}${rec.deltaM}m · ${rec.breakdown}`;
-  caddyClubNum.textContent = rec.clubName;
-  caddyAltSub.textContent = `Carry ${rec.clubCarryM}m${rec.altClubName ? ` · Alt: ${rec.altClubName}` : ""}`;
+  caddyFmbSub.style.display = tier.showFmb ? "block" : "none";
+  if (tier.showFmb) {
+    const fVal = caddyLiveFmb ? caddyLiveFmb.front : Math.max(5, rec.rawDistM - 10);
+    const mVal = caddyLiveFmb ? caddyLiveFmb.middle : rec.rawDistM;
+    const bVal = caddyLiveFmb ? caddyLiveFmb.back : rec.rawDistM + 10;
+    const polyTag = caddyLiveFmb?.mode === "detailed" ? " · 📐" : "";
+    caddyFmbSub.textContent = `F ${fVal} · C ${mVal} · B ${bVal}${polyTag}`;
+  }
 
-  // Compact Lie Chips
-  caddyLieChips.innerHTML = "";
-  CADDY_LIES.forEach((lie) => {
-    const b = document.createElement("button");
-    b.type = "button";
-    b.className = `caddy-chip${lie.id === caddyLieId ? " active" : ""}`;
-    b.textContent = `${lie.emoji} ${lie.label}`;
-    b.addEventListener("click", () => {
-      caddyLieId = lie.id;
-      renderCaddy();
-    });
-    caddyLieChips.appendChild(b);
+  caddyPlaysCard.style.display = tier.showPlaysLike ? "flex" : "none";
+  caddyPlaysNum.textContent = `${rec.playsLikeM}m`;
+  caddyDeltaSub.textContent = tier.showBreakdown
+    ? (rec.deltaM === 0 ? rec.breakdown : `${rec.deltaM > 0 ? "+" : ""}${rec.deltaM}m · ${rec.breakdown}`)
+    : (rec.deltaM === 0 ? "Play stock distance" : `${rec.deltaM > 0 ? "+" : ""}${rec.deltaM}m adjusted`);
+
+  caddyClubNum.textContent = rec.clubName;
+  caddyAltSub.textContent = tier.effectiveLevel === 0
+    ? "1 smooth club · swing 75%"
+    : `Carry ${rec.clubCarryM}m${rec.altClubName ? ` · Alt: ${rec.altClubName}` : ""}`;
+
+  // Nudge buttons (L0 = -10 / +10 only; L1–L3 = -10 / -5 / +5 / +10)
+  document.querySelectorAll(".caddy-nudge-fine").forEach((b) => {
+    b.style.display = tier.effectiveLevel === 0 ? "none" : "inline-flex";
   });
 
-  // Crisp 1-line setup cue + direct jump to full 3-rule guide in Practice
+  // Lie Chips (Hidden in L0; 4 simple chips in L1–L2; all 7 in L3)
+  caddyLiesSection.style.display = tier.showLies ? "block" : "none";
+  if (tier.showLies) {
+    caddyLieChips.innerHTML = "";
+    allowedLies.forEach((lie) => {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.className = `caddy-chip${lie.id === caddyLieId ? " active" : ""}`;
+      b.textContent = `${lie.emoji} ${lie.label}`;
+      b.addEventListener("click", () => {
+        caddyLieId = lie.id;
+        renderCaddy();
+      });
+      caddyLieChips.appendChild(b);
+    });
+  }
+
+  // Wind, Elevation, GPS Mark Shot & My Bag visibility gates
+  caddyEnvRow.style.display = tier.showWind || tier.showElev ? "grid" : "none";
+  caddyWindSpeedField.style.display = tier.showWindSpeed ? "flex" : "none";
+  if (caddyWindCrossOpt) caddyWindCrossOpt.hidden = !tier.showWindSpeed;
+  caddyGpsMarkRow.style.display = tier.showGpsMark ? "flex" : "none";
+  caddyBagDetails.style.display = tier.showBag ? "flex" : "none";
+
+  // Crisp 1-line setup cue (Calm cue at L0; Lie cue + "Full 3-rule guide ->" at L1–L3)
+  const cueHeading = tier.effectiveLevel === 0
+    ? "🟢 Calm Swing Cue (L0)"
+    : `${rec.lie.emoji} ${rec.lie.label} — 1-Line Cue`;
+  const cueText = tier.effectiveLevel === 0
+    ? SKILL_LEVELS[0].cue
+    : rec.setupCue;
   caddyCueBox.innerHTML =
-    `<div style="flex:1;min-width:200px;"><strong style="color:#fde68a;font-size:11px;text-transform:uppercase;display:block;margin-bottom:2px;">${rec.lie.emoji} ${rec.lie.label} — 1-Line Cue</strong>${rec.setupCue}</div>` +
-    (rec.guideLieId
+    `<div style="flex:1;min-width:200px;"><strong style="color:#fde68a;font-size:11px;text-transform:uppercase;display:block;margin-bottom:2px;">${cueHeading}</strong>${cueText}</div>` +
+    (tier.showLies && rec.guideLieId
       ? `<button id="btnJumpLieGuide" class="caddy-link-btn" type="button">Full 3-rule guide →</button>`
       : "");
 
@@ -226,6 +393,180 @@ function renderCaddy() {
     jumpBtn.addEventListener("click", () => jumpToTrickyLieInPractice(rec.guideLieId));
   }
 }
+
+btnNerdGatePill.addEventListener("click", () => {
+  nerdChecklistOpen = !nerdChecklistOpen;
+  renderCaddy();
+});
+
+// Course GPS bar handlers (Free OSM Search / Find Nearby / Save Custom Green Centre / Hole Switcher)
+function renderCourseSearchResults(list) {
+  if (!list || !list.length) {
+    courseSearchResults.style.display = "none";
+    return;
+  }
+  const nerdSt = getNerdUnlockStatus(nerdUnlocks);
+  courseSearchResults.style.display = "flex";
+  courseSearchResults.innerHTML = list
+    .slice(0, 6)
+    .map(
+      (c, i) =>
+        `<div class="course-result-row">` +
+        `<div><strong>${c.name}</strong><div style="font-size:11px;color:#94a3b8;">${c.subtitle || ""}</div></div>` +
+        `<div style="display:flex;gap:5px;flex-shrink:0;">` +
+        `<button class="btn btn-primary" data-dl-idx="${i}" data-dl-mode="basic" type="button" style="min-height:32px;padding:4px 9px;font-size:11px;">Basic</button>` +
+        `<button class="btn btn-gold" data-dl-idx="${i}" data-dl-mode="detailed" type="button" style="min-height:32px;padding:4px 9px;font-size:11px;">${nerdSt.unlocked ? "Detailed" : "🔒 L3"}</button>` +
+        `</div></div>`
+    )
+    .join("");
+
+  courseSearchResults.querySelectorAll("[data-dl-idx]").forEach((btn) => {
+    btn.addEventListener("click", async () => {
+      const meta = list[Number(btn.dataset.dlIdx)];
+      const wantDetailed = btn.dataset.dlMode === "detailed";
+      if (wantDetailed && !getNerdUnlockStatus(nerdUnlocks).unlocked) {
+        nerdChecklistOpen = true;
+        renderCaddy();
+        courseDbStatus.textContent = "🔒 Detailed Green Polygons unlock in L3 Full Nerd Mode (or use Basic ~1 KB now!).";
+        return;
+      }
+      courseDbStatus.textContent = `⬇️ Downloading ${meta.name} (${wantDetailed ? "Detailed polygons" : "Basic ~1 KB centres"})…`;
+      try {
+        const courseObj = await downloadCourseFromOsm(meta, { detailed: wantDetailed });
+        if (!courseObj.holes.length) {
+          courseDbStatus.textContent = `OSM had no mapped greens for ${meta.name} — tap "+ Custom / 🚩 Save Green Centre" on the course!`;
+          return;
+        }
+        savedCourses = saveCourseToDb(courseObj);
+        activeCourseId = courseObj.id;
+        activeCourseHole = courseObj.holes[0].hole || 1;
+        courseSearchResults.style.display = "none";
+        courseDbStatus.textContent = `✅ Saved ${courseObj.name} (${courseObj.holes.length} greens, ${courseObj.mode}) offline!`;
+        renderCaddy();
+      } catch (err) {
+        courseDbStatus.textContent = `OSM download failed (${err.message}) — try again with signal or tap "+ Custom / 🚩 Save Green Centre".`;
+      }
+    });
+  });
+}
+
+document.getElementById("btnSearchCourses").addEventListener("click", async () => {
+  const q = courseSearchInput.value.trim();
+  if (!q) { courseDbStatus.textContent = "Type a golf course name first!"; return; }
+  courseDbStatus.textContent = `🔎 Searching OpenStreetMap for "${q}"…`;
+  try {
+    const res = await searchCoursesByName(q);
+    if (!res.length) {
+      courseDbStatus.textContent = `No OSM matches for "${q}" — try a broader town name or use "+ Custom / 🚩 Save Green Centre".`;
+      courseSearchResults.style.display = "none";
+      return;
+    }
+    courseDbStatus.textContent = `Found ${res.length} course(s) — pick Basic (~1 KB) to save offline:`;
+    renderCourseSearchResults(res);
+  } catch (err) {
+    courseDbStatus.textContent = `Offline or search blocked (${err.message}) — use saved courses or "+ Custom / 🚩 Save Green Centre".`;
+  }
+});
+
+document.getElementById("btnFindNearbyCourses").addEventListener("click", () => {
+  if (!navigator.geolocation) {
+    courseDbStatus.textContent = "GPS unavailable — use Search by Name or + Custom Green Centre!";
+    return;
+  }
+  courseDbStatus.textContent = "📡 Locking your GPS to find nearby courses…";
+  navigator.geolocation.getCurrentPosition(
+    async (pos) => {
+      try {
+        const res = await findNearbyCourses(pos.coords.latitude, pos.coords.longitude, 25000);
+        if (!res.length) {
+          courseDbStatus.textContent = "No mapped courses within 25 km — try Search by Name or + Custom Green Centre.";
+          return;
+        }
+        courseDbStatus.textContent = `Found ${res.length} nearby course(s) — tap Basic (~1 KB) to save offline:`;
+        renderCourseSearchResults(res);
+      } catch (err) {
+        courseDbStatus.textContent = `Nearby search failed (${err.message}) — try again with signal.`;
+      }
+    },
+    (err) => {
+      courseDbStatus.textContent = `GPS blocked (${err.message}) — use Search by Name above.`;
+    },
+    { enableHighAccuracy: true, timeout: 10000 }
+  );
+});
+
+document.getElementById("btnSaveCustomGreen").addEventListener("click", () => {
+  if (!navigator.geolocation) {
+    courseDbStatus.textContent = "GPS unavailable on this device — use the manual distance slider below.";
+    return;
+  }
+  courseDbStatus.textContent = `🚩 Saving GPS Green Centre for Hole ${activeCourseHole}…`;
+  navigator.geolocation.getCurrentPosition(
+    (pos) => {
+      const cur = getActiveCourse();
+      const updated = upsertCustomGreenCentre(cur, activeCourseHole, { lat: pos.coords.latitude, lon: pos.coords.longitude });
+      savedCourses = saveCourseToDb(updated);
+      activeCourseId = updated.id;
+      courseDbStatus.textContent = `✅ Saved Hole ${activeCourseHole} Green Centre offline (${updated.holes.length} hole(s) mapped in ${updated.name})!`;
+      renderCaddy();
+    },
+    (err) => {
+      courseDbStatus.textContent = `GPS blocked (${err.message}) — allow Location access to map green centres.`;
+    },
+    { enableHighAccuracy: true, timeout: 10000, maximumAge: 0 }
+  );
+});
+
+savedCourseSel.addEventListener("change", () => {
+  activeCourseId = savedCourseSel.value || null;
+  setActiveCourseId(activeCourseId);
+  caddyLiveFmb = null;
+  renderCaddy();
+});
+
+document.getElementById("btnPrevHole").addEventListener("click", () => {
+  activeCourseHole = activeCourseHole <= 1 ? 18 : activeCourseHole - 1;
+  caddyLiveFmb = null;
+  renderCaddy();
+});
+document.getElementById("btnNextHole").addEventListener("click", () => {
+  activeCourseHole = activeCourseHole >= 18 ? 1 : activeCourseHole + 1;
+  caddyLiveFmb = null;
+  renderCaddy();
+});
+
+document.getElementById("btnLiveHoleGps").addEventListener("click", () => {
+  const course = getActiveCourse();
+  const holeObj = course?.holes?.find((h) => Number(h.hole) === activeCourseHole);
+  if (!holeObj) {
+    courseDbStatus.textContent = `No saved green centre for Hole ${activeCourseHole} — download a course or tap "+ Custom / 🚩 Save Green Centre".`;
+    return;
+  }
+  if (!navigator.geolocation) {
+    courseDbStatus.textContent = "GPS unavailable — adjust distance manually below.";
+    return;
+  }
+  const nerdSt = getNerdUnlockStatus(nerdUnlocks);
+  const tier = getCaddyTierConfig(activeLevelIdx, nerdSt.unlocked);
+  courseDbStatus.textContent = `📡 Reading live GPS to Hole ${activeCourseHole} green…`;
+  navigator.geolocation.getCurrentPosition(
+    (pos) => {
+      const dists = computeHoleDistances(
+        { lat: pos.coords.latitude, lon: pos.coords.longitude },
+        holeObj,
+        { detailed: tier.detailedMapping }
+      );
+      if (dists) {
+        setCaddyRawDist(dists.middle, dists);
+        courseDbStatus.textContent = `✅ Hole ${activeCourseHole} (${dists.mode}): Front ${dists.front}m · Centre ${dists.middle}m · Back ${dists.back}m (±${Math.round(pos.coords.accuracy || 0)}m)`;
+      }
+    },
+    (err) => {
+      courseDbStatus.textContent = `GPS error (${err.message}) — use manual distance slider below.`;
+    },
+    { enableHighAccuracy: true, timeout: 10000, maximumAge: 0 }
+  );
+});
 
 caddyDistSlider.addEventListener("input", () => setCaddyRawDist(caddyDistSlider.value));
 caddyDistInput.addEventListener("change", () => setCaddyRawDist(caddyDistInput.value));
@@ -258,7 +599,7 @@ caddyElevMSel.addEventListener("change", () => {
 
 document.getElementById("btnCaddyMarkPin").addEventListener("click", () => {
   if (!navigator.geolocation) {
-    caddyGpsStatus.textContent = "GPS unavailable on this device — use the slider or ±5m buttons above!";
+    caddyGpsStatus.textContent = "GPS unavailable on this device — use the slider or nudge buttons above!";
     return;
   }
   caddyGpsStatus.textContent = "📡 Locking GPS spot…";
@@ -266,8 +607,7 @@ document.getElementById("btnCaddyMarkPin").addEventListener("click", () => {
     (pos) => {
       caddyMarkedPin = { lat: pos.coords.latitude, lon: pos.coords.longitude };
       const acc = Math.round(pos.coords.accuracy || 0);
-      caddyGpsBadge.textContent = `📍 Spot Locked (±${acc}m)`;
-      caddyGpsStatus.textContent = `✅ Spot marked! Walk to your ball or target and tap Measure Distance (GPS).`;
+      caddyGpsStatus.textContent = `✅ Spot locked (±${acc}m)! Walk to your ball or target and tap Measure Distance (GPS).`;
     },
     (err) => {
       caddyGpsStatus.textContent = `GPS blocked (${err.message}) — dial your distance manually with the slider above.`;
@@ -278,7 +618,7 @@ document.getElementById("btnCaddyMarkPin").addEventListener("click", () => {
 
 document.getElementById("btnCaddyMeasureGps").addEventListener("click", () => {
   if (!caddyMarkedPin) {
-    caddyGpsStatus.textContent = "Tap 📍 Mark Spot / Pin first (at the green or tee), then tap Measure Distance!";
+    caddyGpsStatus.textContent = "Tap 📍 Mark Shot / Pin first (at the green or tee), then tap Measure Distance!";
     return;
   }
   if (!navigator.geolocation) {
@@ -291,7 +631,6 @@ document.getElementById("btnCaddyMeasureGps").addEventListener("click", () => {
       const dist = computeGpsDistanceM(caddyMarkedPin, { lat: pos.coords.latitude, lon: pos.coords.longitude });
       if (Number.isFinite(dist) && dist >= 5) {
         setCaddyRawDist(dist);
-        caddyGpsBadge.textContent = `📡 GPS: ${dist}m`;
         caddyGpsStatus.textContent = `✅ Live GPS locked ${dist}m (±${Math.round(pos.coords.accuracy || 0)}m) — Plays-Like updated!`;
       } else {
         caddyGpsStatus.textContent = `You're right on the marked spot (${dist ?? 0}m) — walk out and measure again.`;
@@ -408,6 +747,9 @@ document.getElementById("btnAddRound").addEventListener("click", () => {
   });
   saveTrackerData(tracker);
   document.getElementById("roundNote").value = "";
+  if (practiced) awardNerdCheck("practicePassed");
+  const eq18 = holes === 9 ? score * 2 : score;
+  if (eq18 <= 85 || tracker.rounds.length >= 3) awardNerdCheck("courseResultPassed");
   renderPracticeTracker();
 });
 
@@ -434,6 +776,15 @@ SHORT_GAME_DRILLS.forEach((d) => {
     d.steps.map((s, i) => `<div>${i + 1}. ${s}</div>`).join("");
   shortGameList.appendChild(div);
 });
+
+const btnPassShortGameCheck = document.getElementById("btnPassShortGameCheck");
+const shortGameStatus = document.getElementById("shortGameStatus");
+if (btnPassShortGameCheck) {
+  btnPassShortGameCheck.addEventListener("click", () => {
+    awardNerdCheck("practicePassed");
+    if (shortGameStatus) shortGameStatus.textContent = "✅ Coach Check #2 passed! Practice / Short Game benchmark unlocked toward Full Nerd Mode (L3).";
+  });
+}
 
 // Video Swing Coach (Library Upload + Live Camera + On-Device Swing Trimmer) + Saved Swings Locker
 const videoLibraryInput = document.getElementById("videoLibraryInput");
@@ -489,6 +840,7 @@ async function runSwingAnalysis(frames = []) {
       miss,
       summary: res.text.replace(/\*\*/g, ""),
     });
+    awardNerdCheck("swingPassed");
     renderLocker();
 renderMindGuide();
 initRoutineBuilder();
@@ -1014,18 +1366,34 @@ document.getElementById("btnCopySwFb").addEventListener("click", async () => {
   }
 });
 
-// Settings Modal
+// Settings Modal (includes Coach / Pro Override for Full Nerd Mode L3)
 const settingsModal = document.getElementById("settingsModal");
 const geminiKeyIn = document.getElementById("geminiKeyIn");
+const coachOverrideChk = document.getElementById("coachOverrideChk");
 document.getElementById("btnOpenSettings").addEventListener("click", () => {
   geminiKeyIn.value = localStorage.getItem("swinglab_gemini_key") || "";
+  if (coachOverrideChk) coachOverrideChk.checked = Boolean(nerdUnlocks.coachOverride);
   settingsModal.classList.add("open");
 });
 document.getElementById("btnCloseSettings").addEventListener("click", () => settingsModal.classList.remove("open"));
+if (coachOverrideChk) {
+  coachOverrideChk.addEventListener("change", () => {
+    nerdUnlocks = { ...nerdUnlocks, coachOverride: Boolean(coachOverrideChk.checked) };
+    saveNerdUnlocks(nerdUnlocks);
+    renderLevels();
+    renderCaddy();
+  });
+}
 document.getElementById("btnSaveKey").addEventListener("click", () => {
   localStorage.setItem("swinglab_gemini_key", geminiKeyIn.value.trim());
+  if (coachOverrideChk) {
+    nerdUnlocks = { ...nerdUnlocks, coachOverride: Boolean(coachOverrideChk.checked) };
+    saveNerdUnlocks(nerdUnlocks);
+    renderLevels();
+    renderCaddy();
+  }
   settingsModal.classList.remove("open");
-  swingStatus.textContent = "Gemini AI Vision key saved on this phone!";
+  swingStatus.textContent = "Settings & Coach Override saved on this phone!";
 });
 
 // Boot

@@ -297,3 +297,35 @@ select, input[type="text"], input[type="number"], input[type="password"], textar
 .collapsible-card > summary::-webkit-details-marker { display: none; }
 .collapsible-card > summary::after { content: "▾"; font-size: 16px; color: #a7f3d0; }
 .collapsible-card[open] > summary::after { content: "▴"; }
+.caddy-hud.l0-simple { grid-template-columns: 1fr 1fr; }
+.course-mini-pill {
+  background: rgba(16, 185, 129, 0.16);
+  border: 1px solid rgba(52, 211, 153, 0.5);
+  color: #a7f3d0;
+  border-radius: 999px;
+  padding: 3px 9px;
+  font-size: 11px;
+  font-weight: 800;
+}
+.hole-switcher { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+.nerd-gate-panel {
+  background: rgba(5, 18, 13, 0.9);
+  border: 1.5px solid rgba(251, 191, 36, 0.65);
+  border-radius: 12px;
+  padding: 11px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 12.5px;
+}
+.course-result-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 9px;
+  background: #0a2018;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  font-size: 12.5px;
+}

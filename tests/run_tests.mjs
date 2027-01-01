@@ -8,14 +8,15 @@ import { computePracticeVsColdStats } from "../src/practice-tracker.js";
 import { analyzeSwingPlainEnglish } from "../src/swing-coach.js";
 import { BYRON_FAULTS, computeByronPose, computeShotTelemetry, ballFlightPos, project3D, getSwingPhaseLabel, IronByronSim } from "../src/iron-byron.js";
 import { MIND_COACH_BENEFITS, ROUTINE_BOXES, computeRoutineProofStats, formatRelPar } from "../src/mind-coach.js";
-import { CADDY_LIES, computeGpsDistanceM, computeCaddyRecommendation } from "../src/caddy.js";
+import { CADDY_LIES, getLiesForTier, getNerdUnlockStatus, getCaddyTierConfig, computeGpsDistanceM, computeCaddyRecommendation } from "../src/caddy.js";
+import { saveCourseToDb, loadSavedCourses, upsertCustomGreenCentre, computeHoleDistances, parseOverpassGreens } from "../src/course-db.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const root = path.resolve(__dirname, "..");
 
 // 1. Validate zero personal names ("rusty", "geoff") and zero "mangrove" references across entire app
 const forbidden = /\b(rusty|geoff|mangrove)\b/i;
-for (const rel of ["index.html", "README.md", "manifest.webmanifest", "src/golf-data.js", "src/caddy.js", "src/practice-tracker.js", "src/swing-coach.js", "src/iron-byron.js", "src/mind-coach.js", "src/app.js"]) {
+for (const rel of ["index.html", "README.md", "manifest.webmanifest", "src/golf-data.js", "src/caddy.js", "src/course-db.js", "src/practice-tracker.js", "src/swing-coach.js", "src/iron-byron.js", "src/mind-coach.js", "src/app.js"]) {
   const txt = fs.readFileSync(path.join(root, rel), "utf8");
   assert.equal(forbidden.test(txt), false, `Found personal/local reference in ${rel}`);
 }
@@ -55,7 +56,8 @@ assert.ok(html.includes('id="domHandSel"') && html.includes('id="domEyeSel"'), "
 assert.ok(html.includes('id="byronCamSel"') && html.includes('id="byronLookSel"') && html.includes('width="720"'), "Expected 3D AIron Brian camera/look controls and Retina 720 canvas");
 assert.ok(html.includes("AIron Brian") && !/Iron Byron/i.test(html), "Expected AIron Brian branding with zero Iron Byron trademark text in index.html");
 const swSrc = fs.readFileSync(path.join(root, "sw.js"), "utf8");
-assert.ok(swSrc.includes("swing-lab-v19") && swSrc.includes("./src/mind-coach.js") && swSrc.includes("./src/caddy.js"), "Expected sw.js cache bumped to swing-lab-v19 with mind-coach.js & caddy.js");
+assert.ok(swSrc.includes("swing-lab-v20") && swSrc.includes("./src/mind-coach.js") && swSrc.includes("./src/caddy.js") && swSrc.includes("./src/course-db.js"), "Expected sw.js cache bumped to swing-lab-v20 with course-db.js");
+assert.ok(swSrc.includes("if (url.origin !== self.location.origin) return;"), "Service worker must NOT intercept external OSM requests");
 assert.ok(html.includes('href="/social-golf-captain-app/"') && html.includes('id="linkSocialGolf"'), "Expected Social Golf Captain cross-link in Practice tab");
 assert.ok(html.includes("Just Checking (No Specific Miss)") && html.includes('value="find_miss"'), "Expected Just Checking and Find My Miss options");
 assert.ok(BEGINNER_COACH_GUIDE.length >= 6, "Expected full PGA Beginner Coach Guide chapters");
@@ -264,4 +266,105 @@ assert.ok(leftyAbove.setupCue.includes("LEFT"), "Left-handed Above Feet cue shou
 const gpsM = computeGpsDistanceM({ lat: -33.8688, lon: 151.2093 }, { lat: -33.8675, lon: 151.2093 });
 assert.ok(gpsM >= 140 && gpsM <= 150, `Expected ~145m Haversine distance, got ${gpsM}m`);
 
-console.log("ALL SWING LAB v19 PHONE APP TESTS PASSED! (Smart Caddy Tab, Plays-Like & GPS Math, Tricky Lies in Practice, AIron Brian v18, Mind Coach, Offline PWA)");
+// 10. Validate v20 Level-Gated Progressive Disclosure (L0->L3), Earned 3-Check Nerd Mode Gate + Settings Override,
+//     and Basic (~1 KB centre ±10m) vs Detailed (directional green polygon) Offline Course Database
+const tL0 = getCaddyTierConfig(0, false);
+assert.equal(tL0.showFmb, false);
+assert.equal(tL0.showPlaysLike, false);
+assert.equal(tL0.showLies, false);
+assert.equal(tL0.showWind, false);
+assert.equal(tL0.showElev, false);
+assert.equal(tL0.showBag, false);
+assert.equal(tL0.detailedMapping, false);
+
+const tL1 = getCaddyTierConfig(1, false);
+assert.equal(tL1.showFmb, true);
+assert.equal(tL1.showLies, true);
+assert.equal(tL1.showWind, false);
+assert.equal(tL1.showBag, false);
+assert.deepEqual(getLiesForTier(1).map((l) => l.label), ["Flat", "Slope", "Rough", "Bunker"]);
+
+const tL2 = getCaddyTierConfig(2, false);
+assert.equal(tL2.showWind, true);
+assert.equal(tL2.showWindSpeed, false);
+assert.equal(tL2.showElev, true);
+assert.equal(tL2.showGpsMark, true);
+assert.equal(tL2.showBag, true);
+assert.equal(tL2.detailedMapping, false);
+
+// L3 locked when Nerd Mode not unlocked -> falls back cleanly to L2 with lockedL3=true
+const tL3Locked = getCaddyTierConfig(3, false);
+assert.equal(tL3Locked.lockedL3, true);
+assert.equal(tL3Locked.effectiveLevel, 2);
+assert.equal(tL3Locked.detailedMapping, false);
+
+// L3 unlocked -> full km/h wind, all 7 tricky lies, full breakdown & Detailed green mapping!
+const tL3Open = getCaddyTierConfig(3, true);
+assert.equal(tL3Open.lockedL3, false);
+assert.equal(tL3Open.effectiveLevel, 3);
+assert.equal(tL3Open.showWindSpeed, true);
+assert.equal(tL3Open.showBreakdown, true);
+assert.equal(tL3Open.detailedMapping, true);
+assert.equal(getLiesForTier(3).length, 7);
+
+// Earned 3-Gate Nerd Mode unlock logic + Coach/Pro Override in Settings
+assert.equal(getNerdUnlockStatus({ swingPassed: false, practicePassed: false, courseResultPassed: false, coachOverride: false }).unlocked, false);
+assert.equal(getNerdUnlockStatus({ swingPassed: true, practicePassed: true, courseResultPassed: false, coachOverride: false }).passedCount, 2);
+assert.equal(getNerdUnlockStatus({ swingPassed: true, practicePassed: true, courseResultPassed: false, coachOverride: false }).unlocked, false);
+assert.equal(getNerdUnlockStatus({ swingPassed: true, practicePassed: true, courseResultPassed: true, coachOverride: false }).unlocked, true);
+const overrideSt = getNerdUnlockStatus({ swingPassed: false, practicePassed: false, courseResultPassed: false, coachOverride: true });
+assert.equal(overrideSt.unlocked, true);
+assert.equal(overrideSt.isOverride, true);
+assert.ok(html.includes('id="coachOverrideChk"') && html.includes('id="courseGpsBar"') && html.includes('id="btnNerdGatePill"'));
+
+// Basic (centre ±10m) vs Detailed (directional green polygon along approach vector) + Offline Storage
+const memStore = (() => {
+  const m = new Map();
+  return { getItem: (k) => (m.has(k) ? m.get(k) : null), setItem: (k, v) => m.set(k, String(v)) };
+})();
+const customCourse = upsertCustomGreenCentre(null, 1, { lat: -33.8675, lon: 151.2093 });
+saveCourseToDb(customCourse, memStore);
+const reloadedCourses = loadSavedCourses(memStore);
+assert.equal(reloadedCourses.length, 1);
+assert.equal(reloadedCourses[0].holes[0].hole, 1);
+
+// Build an elongated 30m-deep N-S green (center at -33.8675, front edge -15m south, back edge +15m north; only 8m wide E-W)
+const elongatedGreen = {
+  hole: 1,
+  par: 4,
+  center: { lat: -33.8675, lon: 151.2093 },
+  polygon: [
+    { lat: -33.8675 - 15 / 111133, lon: 151.2093 }, // South edge (15m closer to South player)
+    { lat: -33.8675 + 15 / 111133, lon: 151.2093 }, // North edge (15m deeper from South player)
+    { lat: -33.8675, lon: 151.2093 - 4 / 92400 },   // West edge (4m wide)
+    { lat: -33.8675, lon: 151.2093 + 4 / 92400 },   // East edge (4m wide)
+  ],
+};
+const southPlayer = { lat: -33.8688, lon: 151.2093 }; // Approaching from straight South (~145m)
+const eastPlayer = { lat: -33.8675, lon: 151.2109 };  // Approaching from straight East (~148m, across the narrow 8m axis!)
+
+const basicD = computeHoleDistances(southPlayer, elongatedGreen, { detailed: false });
+assert.equal(basicD.mode, "basic");
+assert.equal(basicD.front, basicD.middle - 10);
+assert.equal(basicD.back, basicD.middle + 10);
+
+const detSouth = computeHoleDistances(southPlayer, elongatedGreen, { detailed: true });
+assert.equal(detSouth.mode, "detailed");
+assert.ok(detSouth.back - detSouth.front >= 28 && detSouth.back - detSouth.front <= 32, `Approaching N-S should see ~30m deep green, got ${detSouth.back - detSouth.front}m`);
+
+const detEast = computeHoleDistances(eastPlayer, elongatedGreen, { detailed: true });
+assert.equal(detEast.mode, "detailed");
+assert.ok(detEast.back - detEast.front >= 6 && detEast.back - detEast.front <= 10, `Approaching E-W across narrow side should see ~8m depth, got ${detEast.back - detEast.front}m`);
+
+// Verify Overpass Basic parser stays lightweight (~1 KB for 18 holes)
+const mockOsmElements = Array.from({ length: 18 }, (_, i) => ({
+  type: "way",
+  id: 1000 + i,
+  tags: { golf: "green", ref: String(i + 1), par: "4" },
+  center: { lat: -33.86 + i * 0.001, lon: 151.20 + i * 0.001 },
+}));
+const parsed18 = parseOverpassGreens(mockOsmElements, { detailed: false });
+assert.equal(parsed18.length, 18);
+assert.ok(JSON.stringify(parsed18).length < 1800, `Basic 18-hole course should stay ultra-compact (~1 KB), got ${JSON.stringify(parsed18).length} bytes`);
+
+console.log("ALL SWING LAB v20 PHONE APP TESTS PASSED! (Level-Gated Caddy L0-L3, Earned 3-Check Nerd Mode, Basic & Detailed Offline OSM Course GPS, AIron Brian v18, Offline PWA)");

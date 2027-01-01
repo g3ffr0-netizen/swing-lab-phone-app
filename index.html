@@ -17,7 +17,7 @@
     <div class="brand-row">
       <div>
         <div class="brand-title">⛳ Swing Lab — From Hacker to Scratch</div>
-        <div class="brand-sub" id="activeLevelSub">v19 · 📍 GPS Caddy · 🏌️ AIron Brian 3D · 🧠 Mind Coach · ⛳ Social Golf Link</div>
+        <div class="brand-sub" id="activeLevelSub">v20 · 📍 Level-Gated Caddy &amp; Offline Course GPS · 🏌️ AIron Brian 3D · 🧠 Mind Coach</div>
       </div>
       <button id="btnOpenSettings" class="pill-btn" type="button">⚙️ AI Key / Locker</button>
     </div>
@@ -177,36 +177,75 @@
     </div>
   </section>
 
-  <!-- TAB 2: ON-COURSE GPS RANGEFINDER & SMART CADDY HUD -->
+  <!-- TAB 2: LEVEL-GATED SMART CADDY & OFFLINE COURSE GPS -->
   <section id="tab-caddy" class="tab-panel">
+    <!-- SLIM COLLAPSIBLE OFFLINE COURSE GPS BAR -->
+    <details id="courseGpsBar" class="card collapsible-card" style="padding:11px 13px;">
+      <summary style="cursor:pointer;">
+        <span class="section-title" style="font-size:14.5px;">🗺️ Course GPS (Offline)</span>
+        <span id="activeCoursePill" class="course-mini-pill">Manual · Basic</span>
+      </summary>
+      <div style="display:flex;flex-direction:column;gap:8px;margin-top:9px;">
+        <div class="btn-row" style="gap:6px;">
+          <button id="btnFindNearbyCourses" class="btn btn-primary" type="button" style="flex:1;min-height:38px;padding:7px 10px;font-size:12px;">📍 Find Nearby</button>
+          <button id="btnSaveCustomGreen" class="btn btn-gold" type="button" style="flex:1;min-height:38px;padding:7px 10px;font-size:12px;">+ Custom / 🚩 Save Green Centre</button>
+        </div>
+        <div class="btn-row" style="gap:6px;">
+          <input id="courseSearchInput" type="text" placeholder="Search golf course by name (free OSM)..." style="flex:1;padding:8px 10px;font-size:13px;" />
+          <button id="btnSearchCourses" class="btn" type="button" style="min-height:38px;padding:7px 12px;font-size:12px;">🔎 Search</button>
+        </div>
+        <div id="courseSearchResults" style="display:none;flex-direction:column;gap:6px;"></div>
+
+        <!-- SAVED OFFLINE COURSE & SIMPLE HOLE SWITCHER -->
+        <div class="grid-2" style="align-items:center;">
+          <select id="savedCourseSel" style="padding:7px 9px;font-size:12.5px;">
+            <option value="">No course loaded (Manual)</option>
+          </select>
+          <div class="hole-switcher">
+            <button id="btnPrevHole" class="btn" type="button" style="min-height:36px;padding:4px 10px;">◀</button>
+            <strong id="caddyHoleLbl" style="font-size:13px;color:#fde68a;">Hole 1</strong>
+            <button id="btnNextHole" class="btn" type="button" style="min-height:36px;padding:4px 10px;">▶</button>
+            <button id="btnLiveHoleGps" class="btn btn-primary" type="button" style="min-height:36px;padding:4px 9px;font-size:11.5px;">📡 GPS</button>
+          </div>
+        </div>
+        <div id="courseDbStatus" class="status-bar">Basic mapping saves ~1 KB per 18-hole course offline (green centres). Detailed directional green polygons unlock in L3 Full Nerd Mode!</div>
+      </div>
+    </details>
+
+    <!-- MAIN LEVEL-GATED SMART CADDY HUD -->
     <div class="card">
       <div class="brand-row">
-        <h2 class="section-title">📍 Smart Caddy &amp; GPS Rangefinder</h2>
-        <span id="caddyGpsBadge" class="pill-btn" style="cursor:default;">📡 Manual / GPS Ready</span>
+        <h2 class="section-title">📍 Smart Caddy</h2>
+        <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;">
+          <span id="caddyTierPill" class="course-mini-pill">L0 · Bare Minimum</span>
+          <button id="btnNerdGatePill" class="pill-btn" type="button" title="Pass 3 Coach Mastery Checks to unlock Full Nerd Mode (L3)">🔒 Nerd Mode (0/3)</button>
+        </div>
       </div>
-      <p class="hint">Dial or GPS-lock your target distance, tap your lie, and get an instant <strong>Plays-Like distance, club pick &amp; 1-line cue</strong> — 100% offline.</p>
 
-      <!-- GIANT PLAYS-LIKE & CLUB HUD -->
-      <div class="caddy-hud">
+      <!-- EARNED FULL NERD MODE CHECKLIST (TOGGLED BY PILL OR WHEN TAPPING L3 LOCKED) -->
+      <div id="nerdChecklistPanel" class="nerd-gate-panel" style="display:none;"></div>
+
+      <!-- GIANT HUD (L0 = 2-col Centre + Club; L1–L3 = 3-col Raw/FMB + Plays-Like + Club) -->
+      <div id="caddyHudGrid" class="caddy-hud">
         <div class="caddy-stat">
-          <div class="caddy-lbl">RAW DISTANCE</div>
+          <div id="caddyRawLbl" class="caddy-lbl">CENTRE OF GREEN</div>
           <div id="caddyRawNum" class="caddy-big">145m</div>
           <div id="caddyFmbSub" class="caddy-sub">F 135 · M 145 · B 155</div>
         </div>
-        <div class="caddy-stat plays-like">
+        <div id="caddyPlaysCard" class="caddy-stat plays-like">
           <div class="caddy-lbl">PLAYS LIKE</div>
           <div id="caddyPlaysNum" class="caddy-big gold">145m</div>
           <div id="caddyDeltaSub" class="caddy-sub">Stock flat yardage</div>
         </div>
         <div class="caddy-stat club-pick">
-          <div class="caddy-lbl">SMART CLUB</div>
+          <div class="caddy-lbl">RECOMMENDED CLUB</div>
           <div id="caddyClubNum" class="caddy-club">7-Iron</div>
           <div id="caddyAltSub" class="caddy-sub">Carry 148m · Alt: 6-Iron</div>
         </div>
       </div>
 
-      <!-- COMPACT LIE CHIPS -->
-      <div>
+      <!-- COMPACT LIE CHIPS (Hidden in L0; 4 simple chips in L1–L2; all 7 in L3) -->
+      <div id="caddyLiesSection">
         <div class="caddy-mini-lbl">Ball Lie (Tap to Adjust Plays-Like Math)</div>
         <div id="caddyLieChips" class="caddy-chip-row"></div>
       </div>
@@ -223,24 +262,24 @@
         <input id="caddyDistSlider" type="range" min="20" max="250" step="1" value="145" />
         <div class="btn-row" style="justify-content:space-between;gap:6px;">
           <button class="btn caddy-nudge" data-nudge="-10" type="button" style="flex:1;min-height:38px;padding:6px;">−10m</button>
-          <button class="btn caddy-nudge" data-nudge="-5" type="button" style="flex:1;min-height:38px;padding:6px;">−5m</button>
-          <button class="btn caddy-nudge" data-nudge="5" type="button" style="flex:1;min-height:38px;padding:6px;">+5m</button>
+          <button class="btn caddy-nudge caddy-nudge-fine" data-nudge="-5" type="button" style="flex:1;min-height:38px;padding:6px;">−5m</button>
+          <button class="btn caddy-nudge caddy-nudge-fine" data-nudge="5" type="button" style="flex:1;min-height:38px;padding:6px;">+5m</button>
           <button class="btn caddy-nudge" data-nudge="10" type="button" style="flex:1;min-height:38px;padding:6px;">+10m</button>
         </div>
       </div>
 
-      <!-- WIND & ELEVATION QUICK CONTROLS -->
-      <div class="grid-3">
+      <!-- WIND & ELEVATION QUICK CONTROLS (Unlocked at L2; Wind km/h unlocked at L3) -->
+      <div id="caddyEnvRow" class="grid-3">
         <div class="field">
-          <label for="caddyWindDir">Wind Direction</label>
+          <label for="caddyWindDir">Wind</label>
           <select id="caddyWindDir" style="padding:8px;">
             <option value="calm" selected>🍃 Calm</option>
             <option value="into">🌬️ Into Face</option>
             <option value="helping">💨 Helping</option>
-            <option value="cross">↔️ Crosswind</option>
+            <option id="caddyWindCrossOpt" value="cross">↔️ Crosswind</option>
           </select>
         </div>
-        <div class="field">
+        <div id="caddyWindSpeedField" class="field">
           <label for="caddyWindKmh">Wind (km/h)</label>
           <select id="caddyWindKmh" style="padding:8px;">
             <option value="0" selected>0 km/h</option>
@@ -261,16 +300,18 @@
         </div>
       </div>
 
-      <!-- ON-COURSE GPS RANGEFINDER ACTIONS -->
-      <div class="btn-row">
-        <button id="btnCaddyMarkPin" class="btn btn-primary" type="button" style="flex:1;">📍 Mark Spot / Pin (GPS)</button>
-        <button id="btnCaddyMeasureGps" class="btn btn-gold" type="button" style="flex:1;">📡 Measure Distance (GPS)</button>
+      <!-- GPS MARK SHOT (Unlocked at L2–L3) -->
+      <div id="caddyGpsMarkRow" style="display:flex;flex-direction:column;gap:6px;">
+        <div class="btn-row">
+          <button id="btnCaddyMarkPin" class="btn btn-primary" type="button" style="flex:1;">📍 Mark Shot / Pin (GPS)</button>
+          <button id="btnCaddyMeasureGps" class="btn btn-gold" type="button" style="flex:1;">📡 Measure Distance (GPS)</button>
+        </div>
+        <div id="caddyGpsStatus" class="status-bar">Mark your tee or pin with GPS, walk to your ball, and tap Measure Distance (100% offline!).</div>
       </div>
-      <div id="caddyGpsStatus" class="status-bar">Stand on the green or tee and tap Mark Spot, then walk to your ball &amp; tap Measure Distance (works 100% offline with phone GPS!).</div>
     </div>
 
-    <!-- COLLAPSIBLE MY BAG STOCK CARRIES -->
-    <details class="card collapsible-card">
+    <!-- COLLAPSIBLE MY BAG STOCK CARRIES (Unlocked at L2–L3) -->
+    <details id="caddyBagDetails" class="card collapsible-card">
       <summary class="section-title" style="cursor:pointer;">🎒 My Bag Stock Carries (Tap to Customise)</summary>
       <p class="hint" style="margin-top:8px;">Tune your real carry distances in metres — saved offline on this phone so your Smart Caddy always pulls the right club!</p>
       <div id="caddyBagGrid" class="grid-3" style="margin-top:8px;"></div>
@@ -368,6 +409,8 @@
       <h2 class="section-title">⛳ Chipping &amp; Putting (Fastest Way to Single Figures)</h2>
       <p class="hint">Half of all golf shots happen inside 50 metres. Master these 4 plain-English drills and watch 6+ strokes vanish.</p>
       <div id="shortGameList" style="display:flex;flex-direction:column;gap:10px;"></div>
+      <button id="btnPassShortGameCheck" class="btn btn-gold" type="button">✅ Log 6/10 Short Game Benchmark Passed (Coach Check)</button>
+      <div id="shortGameStatus" class="status-bar"></div>
     </div>
   </section>
 
@@ -541,6 +584,10 @@
       <label for="geminiKeyIn">Optional Gemini API Key</label>
       <input id="geminiKeyIn" type="password" placeholder="AIza..." />
     </div>
+    <label style="display:flex;align-items:center;gap:10px;padding:10px 12px;background:#0a2018;border:1px solid #234c3d;border-radius:10px;font-size:13px;font-weight:700;cursor:pointer;">
+      <input id="coachOverrideChk" type="checkbox" style="width:18px;height:18px;accent-color:#fbbf24;" />
+      <span>🧠 Coach / Pro Override (Unlock Full Nerd Mode L3)</span>
+    </label>
     <div class="btn-row" style="justify-content:flex-end;">
       <button id="btnSaveKey" class="btn btn-primary" type="button">Save</button>
       <button id="btnCloseSettings" class="btn" type="button">Close</button>
