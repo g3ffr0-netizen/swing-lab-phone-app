@@ -25,6 +25,10 @@ import {
   saveMindData,
   computeRoutineProofStats,
   formatRelPar,
+  loadShotRoutineData,
+  saveShotRoutineData,
+  computeShotRoutineStats,
+  commitShotRoutineRound,
 } from "./mind-coach.js";
 import {
   DEFAULT_BAG,
@@ -130,10 +134,15 @@ function renderLevels() {
   mindLevelCue.textContent = cur.cue;
 }
 
-// Bottom Nav & Reusable Tab Switcher
+// Bottom Nav & Reusable Tab Switcher (hides biomechanics profile on 📍 Caddy for a clean on-course HUD!)
+const bioProfileWrap = document.getElementById("bioProfileWrap");
+
 function switchTab(tabId) {
   document.querySelectorAll(".nav-btn").forEach((x) => x.classList.toggle("active", x.dataset.tab === tabId));
   document.querySelectorAll(".tab-panel").forEach((p) => p.classList.toggle("active", p.id === tabId));
+  if (bioProfileWrap) {
+    bioProfileWrap.style.display = tabId === "tab-caddy" ? "none" : "flex";
+  }
 }
 
 document.querySelectorAll(".nav-btn").forEach((btn) => {
@@ -662,6 +671,111 @@ document.getElementById("btnResetCaddyBag").addEventListener("click", () => {
   renderCaddyBagEditor();
   renderCaddy();
   caddyGpsStatus.textContent = "🔄 Reset bag carries to stock defaults.";
+});
+
+// 🧠 On-Course Mind Coach inside 📍 Caddy: 3-Word Anchor + Every-Shot Green YES / Red NO Tally + Saved Rounds
+let shotRoutineData = loadShotRoutineData();
+const caddyAnchorDisplay = document.getElementById("caddyAnchorDisplay");
+const caddyAnchorInput = document.getElementById("caddyAnchorInput");
+const caddyRoutinePctPill = document.getElementById("caddyRoutinePctPill");
+const shotYesCnt = document.getElementById("shotYesCnt");
+const shotNoCnt = document.getElementById("shotNoCnt");
+const caddyRoutineTallyBar = document.getElementById("caddyRoutineTallyBar");
+const savedRoutineCount = document.getElementById("savedRoutineCount");
+const caddyRoutineHistoryList = document.getElementById("caddyRoutineHistoryList");
+
+function renderCaddyShotRoutine() {
+  const st = computeShotRoutineStats(shotRoutineData.currentShots, shotRoutineData.savedRounds);
+  caddyAnchorDisplay.textContent = shotRoutineData.anchor;
+  if (document.activeElement !== caddyAnchorInput) {
+    caddyAnchorInput.value = shotRoutineData.anchor;
+  }
+  shotYesCnt.textContent = String(st.yes);
+  shotNoCnt.textContent = String(st.no);
+  caddyRoutinePctPill.textContent = st.total > 0
+    ? `${st.yes}/${st.total} (${st.pct}%)`
+    : "0 / 0 shots";
+
+  if (st.total === 0) {
+    caddyRoutineTallyBar.innerHTML = `Tap <strong>🟢 YES</strong> or <strong>🔴 NO</strong> after every shot — build your round routine score!`;
+  } else {
+    const mood = st.pct >= 80 ? "🔥 Tour-level discipline!" : st.pct >= 60 ? "💪 Solid routine — keep it rolling!" : "🧭 Slow down & feel your anchor on the next shot!";
+    caddyRoutineTallyBar.innerHTML =
+      `<strong>Round Tally:</strong> 🟢 ${st.yes} Yes · 🔴 ${st.no} No · <strong>${st.pct}% Stuck to Routine</strong> — ${mood}`;
+  }
+
+  savedRoutineCount.textContent = String(st.savedCount);
+  if (!shotRoutineData.savedRounds.length) {
+    caddyRoutineHistoryList.innerHTML = `No saved routine rounds yet — tap <strong>💾 Save Round Tally</strong> after 9 or 18 holes!`;
+  } else {
+    const summary = st.avgSavedPct !== null
+      ? `<div style="margin-bottom:6px;color:#6ee7b7;font-weight:800;">Lifetime Avg: ${st.avgSavedPct}% · Personal Best: ${st.bestSavedPct}% (${st.savedCount} round${st.savedCount === 1 ? "" : "s"})</div>`
+      : "";
+    caddyRoutineHistoryList.innerHTML =
+      summary +
+      shotRoutineData.savedRounds
+        .slice(0, 10)
+        .map(
+          (r) =>
+            `<div style="padding:6px 0;border-bottom:1px solid #1d3f32;">` +
+            `<strong>${r.pct}%</strong> (🟢 ${r.yes} / 🔴 ${r.no} · ${r.total} shots) · ` +
+            `<span style="color:#fde68a;">"${r.anchor}"</span> ` +
+            `<small style="color:#94a3b8;">— ${r.course} (${r.date})</small></div>`
+        )
+        .join("");
+  }
+}
+
+document.getElementById("btnSaveAnchor").addEventListener("click", () => {
+  const val = caddyAnchorInput.value.trim();
+  shotRoutineData.anchor = val || "Coil · Finish · Hold";
+  saveShotRoutineData(shotRoutineData);
+  renderCaddyShotRoutine();
+});
+caddyAnchorInput.addEventListener("keydown", (e) => {
+  if (e.key === "Enter") {
+    e.preventDefault();
+    document.getElementById("btnSaveAnchor").click();
+  }
+});
+
+document.getElementById("btnShotYes").addEventListener("click", () => {
+  shotRoutineData.currentShots.push(true);
+  saveShotRoutineData(shotRoutineData);
+  renderCaddyShotRoutine();
+});
+
+document.getElementById("btnShotNo").addEventListener("click", () => {
+  shotRoutineData.currentShots.push(false);
+  saveShotRoutineData(shotRoutineData);
+  renderCaddyShotRoutine();
+});
+
+document.getElementById("btnShotUndo").addEventListener("click", () => {
+  if (!shotRoutineData.currentShots.length) return;
+  shotRoutineData.currentShots.pop();
+  saveShotRoutineData(shotRoutineData);
+  renderCaddyShotRoutine();
+});
+
+document.getElementById("btnSaveShotRound").addEventListener("click", () => {
+  const curCourse = getActiveCourse();
+  const { data: next, saved } = commitShotRoutineRound(shotRoutineData, curCourse?.name || "");
+  if (!saved) {
+    caddyRoutineTallyBar.innerHTML = `Log at least 1 shot (🟢 YES or 🔴 NO) before saving your round tally!`;
+    return;
+  }
+  shotRoutineData = next;
+  saveShotRoutineData(shotRoutineData);
+  if (saved.total >= 10 && saved.pct >= 60) awardNerdCheck("courseResultPassed");
+  renderCaddyShotRoutine();
+  caddyRoutineTallyBar.innerHTML = `✅ Saved round (${saved.pct}% · 🟢 ${saved.yes} / 🔴 ${saved.no}) to your offline Routine History!`;
+});
+
+document.getElementById("btnResetShotRound").addEventListener("click", () => {
+  shotRoutineData.currentShots = [];
+  saveShotRoutineData(shotRoutineData);
+  renderCaddyShotRoutine();
 });
 
 function renderTrickyLies() {
@@ -1275,8 +1389,7 @@ function renderBeginnerGuide() {
       const tabId = btn.dataset.bgJump;
       const mode = btn.dataset.bgMode;
       beginnerGuideModal.classList.remove("open");
-      document.querySelectorAll(".nav-btn").forEach((x) => x.classList.toggle("active", x.dataset.tab === tabId));
-      document.querySelectorAll(".tab-panel").forEach((p) => p.classList.toggle("active", p.id === tabId));
+      switchTab(tabId);
       if (mode === "perfect") {
         findMissActive = false;
         byronModeSel.value = "perfect";
@@ -1401,6 +1514,7 @@ renderLevels();
 renderDomProfile();
 renderCaddyBagEditor();
 renderCaddy();
+renderCaddyShotRoutine();
 renderTrickyLies();
 renderPracticeTracker();
 renderLocker();

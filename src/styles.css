@@ -329,3 +329,38 @@ select, input[type="text"], input[type="number"], input[type="password"], textar
   border-radius: 10px;
   font-size: 12.5px;
 }
+
+/* 🧠 On-Course 3-Word Anchor & Shot-by-Shot Routine Yes/No Buttons */
+.anchor-banner {
+  background: linear-gradient(135deg, rgba(6, 78, 59, 0.55), rgba(15, 23, 42, 0.85));
+  border: 1.5px solid #34d399;
+  border-radius: 12px;
+  padding: 11px 12px;
+  text-align: center;
+}
+.anchor-lbl { font-size: 10px; font-weight: 800; color: #a7f3d0; letter-spacing: 0.04em; }
+.anchor-words { font-size: 22px; font-weight: 900; color: #fde68a; margin-top: 3px; letter-spacing: 0.01em; }
+.routine-yn-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.routine-yes-btn {
+  background: linear-gradient(135deg, #10b981, #047857);
+  border: 2px solid #6ee7b7;
+  color: #022c22;
+  min-height: 64px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+}
+.routine-no-btn {
+  background: linear-gradient(135deg, #dc2626, #991b1b);
+  border: 2px solid #fca5a5;
+  color: #fff;
+  min-height: 64px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+}
+.yn-big { font-size: 18px; font-weight: 900; }

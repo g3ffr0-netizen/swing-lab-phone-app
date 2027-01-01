@@ -144,3 +144,73 @@ export function formatRelPar(relPar) {
   if (relPar === 0) return "E";
   return relPar > 0 ? `+${relPar}` : String(relPar);
 }
+
+// ---------- On-Course Shot-by-Shot Routine Tally & 3-Word Anchor (for 📍 Caddy) ----------
+export const SHOT_ROUTINE_KEY = "swinglab_shot_routine_v1";
+
+export function defaultShotRoutineData() {
+  return {
+    anchor: "Coil · Finish · Hold",
+    currentShots: [], // array of booleans: true = YES stuck to routine, false = NO rushed/skipped
+    savedRounds: [],  // [{ id, date, course, anchor, yes, no, total, pct }]
+  };
+}
+
+export function loadShotRoutineData(storage = globalThis.localStorage) {
+  try {
+    const raw = storage?.getItem?.(SHOT_ROUTINE_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      return {
+        anchor: String(parsed.anchor || "Coil · Finish · Hold").trim() || "Coil · Finish · Hold",
+        currentShots: Array.isArray(parsed.currentShots) ? parsed.currentShots.map(Boolean) : [],
+        savedRounds: Array.isArray(parsed.savedRounds) ? parsed.savedRounds : [],
+      };
+    }
+  } catch {}
+  return defaultShotRoutineData();
+}
+
+export function saveShotRoutineData(data, storage = globalThis.localStorage) {
+  try {
+    storage?.setItem?.(SHOT_ROUTINE_KEY, JSON.stringify(data));
+  } catch {}
+}
+
+export function computeShotRoutineStats(shots = [], savedRounds = []) {
+  const list = Array.isArray(shots) ? shots : [];
+  const yes = list.filter((x) => x === true).length;
+  const no = list.filter((x) => x === false).length;
+  const total = yes + no;
+  const pct = total > 0 ? Math.round((yes / total) * 100) : null;
+
+  const rounds = Array.isArray(savedRounds) ? savedRounds : [];
+  const validPcts = rounds.map((r) => Number(r.pct)).filter(Number.isFinite);
+  const avgSavedPct = validPcts.length
+    ? Math.round(validPcts.reduce((a, b) => a + b, 0) / validPcts.length)
+    : null;
+  const bestSavedPct = validPcts.length ? Math.max(...validPcts) : null;
+
+  return { yes, no, total, pct, savedCount: rounds.length, avgSavedPct, bestSavedPct };
+}
+
+export function commitShotRoutineRound(data, courseName = "") {
+  const stats = computeShotRoutineStats(data.currentShots, data.savedRounds);
+  if (stats.total === 0) return { data, saved: null };
+  const entry = {
+    id: `sr_${Date.now()}`,
+    date: new Date().toLocaleDateString(),
+    course: String(courseName || "").trim() || "On-Course Round",
+    anchor: data.anchor || "Coil · Finish · Hold",
+    yes: stats.yes,
+    no: stats.no,
+    total: stats.total,
+    pct: stats.pct,
+  };
+  const next = {
+    ...data,
+    currentShots: [],
+    savedRounds: [entry, ...(data.savedRounds || [])].slice(0, 30),
+  };
+  return { data: next, saved: entry };
+}

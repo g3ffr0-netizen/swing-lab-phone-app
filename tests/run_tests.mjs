@@ -7,7 +7,7 @@ import { SKILL_LEVELS, SIMPLE_TRICKY_LIES, SHORT_GAME_DRILLS, PRACTICE_REALITY_T
 import { computePracticeVsColdStats } from "../src/practice-tracker.js";
 import { analyzeSwingPlainEnglish } from "../src/swing-coach.js";
 import { BYRON_FAULTS, computeByronPose, computeShotTelemetry, ballFlightPos, project3D, getSwingPhaseLabel, IronByronSim } from "../src/iron-byron.js";
-import { MIND_COACH_BENEFITS, ROUTINE_BOXES, computeRoutineProofStats, formatRelPar } from "../src/mind-coach.js";
+import { MIND_COACH_BENEFITS, ROUTINE_BOXES, computeRoutineProofStats, formatRelPar, defaultShotRoutineData, computeShotRoutineStats, commitShotRoutineRound } from "../src/mind-coach.js";
 import { CADDY_LIES, getLiesForTier, getNerdUnlockStatus, getCaddyTierConfig, computeGpsDistanceM, computeCaddyRecommendation } from "../src/caddy.js";
 import { saveCourseToDb, loadSavedCourses, upsertCustomGreenCentre, computeHoleDistances, parseOverpassGreens } from "../src/course-db.js";
 
@@ -56,7 +56,7 @@ assert.ok(html.includes('id="domHandSel"') && html.includes('id="domEyeSel"'), "
 assert.ok(html.includes('id="byronCamSel"') && html.includes('id="byronLookSel"') && html.includes('width="720"'), "Expected 3D AIron Brian camera/look controls and Retina 720 canvas");
 assert.ok(html.includes("AIron Brian") && !/Iron Byron/i.test(html), "Expected AIron Brian branding with zero Iron Byron trademark text in index.html");
 const swSrc = fs.readFileSync(path.join(root, "sw.js"), "utf8");
-assert.ok(swSrc.includes("swing-lab-v22") && swSrc.includes("./src/mind-coach.js") && swSrc.includes("./src/caddy.js") && swSrc.includes("./src/course-db.js"), "Expected sw.js cache bumped to swing-lab-v22 with course-db.js");
+assert.ok(swSrc.includes("swing-lab-v23") && swSrc.includes("./src/mind-coach.js") && swSrc.includes("./src/caddy.js") && swSrc.includes("./src/course-db.js"), "Expected sw.js cache bumped to swing-lab-v23 with course-db.js");
 assert.ok(swSrc.includes("if (url.origin !== self.location.origin) return;"), "Service worker must NOT intercept external OSM requests");
 assert.ok(html.includes('href="/social-golf-captain-app/"') && html.includes('id="linkSocialGolf"'), "Expected Social Golf Captain cross-link in Practice tab");
 assert.ok(html.includes("Just Checking (No Specific Miss)") && html.includes('value="find_miss"'), "Expected Just Checking and Find My Miss options");
@@ -367,4 +367,20 @@ const parsed18 = parseOverpassGreens(mockOsmElements, { detailed: false });
 assert.equal(parsed18.length, 18);
 assert.ok(JSON.stringify(parsed18).length < 1800, `Basic 18-hole course should stay ultra-compact (~1 KB), got ${JSON.stringify(parsed18).length} bytes`);
 
-console.log("ALL SWING LAB v20 PHONE APP TESTS PASSED! (Level-Gated Caddy L0-L3, Earned 3-Check Nerd Mode, Basic & Detailed Offline OSM Course GPS, AIron Brian v18, Offline PWA)");
+// 11. Validate v23 On-Course Caddy 3-Word Anchor, Shot-by-Shot Green YES / Red NO Routine Tally & Hidden Bio Profile on Caddy
+assert.ok(html.includes('id="bioProfileWrap"') && html.includes('id="caddyMindCard"') && html.includes('id="btnShotYes"') && html.includes('id="btnShotNo"') && html.includes('id="btnSaveShotRound"'));
+let sr = defaultShotRoutineData();
+assert.equal(sr.anchor, "Coil · Finish · Hold");
+sr.currentShots.push(true, true, false, true); // 3 YES, 1 NO -> 75%
+const srSt = computeShotRoutineStats(sr.currentShots, sr.savedRounds);
+assert.equal(srSt.yes, 3);
+assert.equal(srSt.no, 1);
+assert.equal(srSt.total, 4);
+assert.equal(srSt.pct, 75);
+const committed = commitShotRoutineRound(sr, "Local Park");
+assert.equal(committed.saved.pct, 75);
+assert.equal(committed.data.currentShots.length, 0);
+assert.equal(committed.data.savedRounds.length, 1);
+assert.equal(computeShotRoutineStats([], committed.data.savedRounds).bestSavedPct, 75);
+
+console.log("ALL SWING LAB v23 PHONE APP TESTS PASSED! (Caddy Mind Coach Shot Tally, Hidden Caddy Bio Profile, Level-Gated Caddy L0-L3, Offline OSM Course GPS, AIron Brian v18)");

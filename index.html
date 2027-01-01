@@ -17,38 +17,40 @@
     <div class="brand-row">
       <div>
         <div class="brand-title">⛳ Swing Lab — From Hacker to Scratch</div>
-        <div class="brand-sub" id="activeLevelSub">v22 · 📍 Level-Gated Caddy &amp; Offline Course GPS · 🏌️ AIron Brian 3D · 🧠 Mind Coach</div>
+        <div class="brand-sub" id="activeLevelSub">v23 · 📍 Level-Gated Caddy &amp; Shot Routine Tally · 🏌️ AIron Brian 3D · 🧠 Mind Coach</div>
       </div>
       <button id="btnOpenSettings" class="pill-btn" type="button">⚙️ AI Key / Locker</button>
     </div>
 
     <div class="level-strip" id="levelStrip"></div>
 
-    <!-- 👁️ DOMINANT HAND & EYE BIOMECHANICS PROFILE -->
-    <div class="grid-3" style="margin-top:2px;">
-      <div class="field">
-        <label for="swingSideSel">Swing Side</label>
-        <select id="swingSideSel" style="padding:7px 8px;font-size:12px;">
-          <option value="Right">Right Swing</option>
-          <option value="Left">Left Swing</option>
-        </select>
+    <!-- 👁️ DOMINANT HAND & EYE BIOMECHANICS PROFILE (Hidden automatically on 📍 Caddy so on-course HUD stays clean!) -->
+    <div id="bioProfileWrap" style="display:flex;flex-direction:column;gap:8px;">
+      <div class="grid-3" style="margin-top:2px;">
+        <div class="field">
+          <label for="swingSideSel">Swing Side</label>
+          <select id="swingSideSel" style="padding:7px 8px;font-size:12px;">
+            <option value="Right">Right Swing</option>
+            <option value="Left">Left Swing</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="domHandSel">Dominant Hand</label>
+          <select id="domHandSel" style="padding:7px 8px;font-size:12px;">
+            <option value="Left">Left Hand</option>
+            <option value="Right" selected>Right Hand</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="domEyeSel">Dominant Eye</label>
+          <select id="domEyeSel" style="padding:7px 8px;font-size:12px;">
+            <option value="Left">Left Eye</option>
+            <option value="Right" selected>Right Eye</option>
+          </select>
+        </div>
       </div>
-      <div class="field">
-        <label for="domHandSel">Dominant Hand</label>
-        <select id="domHandSel" style="padding:7px 8px;font-size:12px;">
-          <option value="Left">Left Hand</option>
-          <option value="Right" selected>Right Hand</option>
-        </select>
-      </div>
-      <div class="field">
-        <label for="domEyeSel">Dominant Eye</label>
-        <select id="domEyeSel" style="padding:7px 8px;font-size:12px;">
-          <option value="Left">Left Eye</option>
-          <option value="Right" selected>Right Eye</option>
-        </select>
-      </div>
+      <div id="domProfileCue" class="rule-pill" style="padding:8px 10px;font-size:12px;"></div>
     </div>
-    <div id="domProfileCue" class="rule-pill" style="padding:8px 10px;font-size:12px;"></div>
     <div class="btn-row" style="gap:6px;">
       <button id="btnOpenBeginnerGuide" class="btn btn-gold" style="flex:2;min-height:42px;padding:8px 10px;font-size:12.5px;" type="button">📖 Beginner's Guide (Grip · Swing · Mind)</button>
       <button id="btnShareSwing" class="btn btn-primary" style="flex:1;min-height:42px;padding:8px 8px;font-size:12.5px;" type="button">📤 Share</button>
@@ -308,6 +310,53 @@
         </div>
         <div id="caddyGpsStatus" class="status-bar">Mark your tee or pin with GPS, walk to your ball, and tap Measure Distance (100% offline!).</div>
       </div>
+    </div>
+
+    <!-- 🧠 ON-COURSE MIND COACH: 3-WORD ANCHOR & SHOT-BY-SHOT ROUTINE TALLY -->
+    <div id="caddyMindCard" class="card" style="border-color:rgba(52,211,153,0.65);">
+      <div class="brand-row">
+        <h2 class="section-title">🧠 My 3-Word Anchor &amp; Routine Tally</h2>
+        <span id="caddyRoutinePctPill" class="course-mini-pill">0 / 0 shots</span>
+      </div>
+
+      <!-- BIG 3-WORD ANCHOR DISPLAY + 1-TAP INLINE EDIT -->
+      <div class="anchor-banner">
+        <div class="anchor-lbl">MY SWING ANCHOR (BUILD YOUR OWN — SOMETHING BEATS NOTHING!)</div>
+        <div id="caddyAnchorDisplay" class="anchor-words">Coil · Finish · Hold</div>
+        <div style="display:flex;gap:6px;margin-top:6px;">
+          <input id="caddyAnchorInput" type="text" value="Coil · Finish · Hold" placeholder="e.g. Coil · Finish · Hold" style="flex:1;padding:7px 10px;font-size:13px;text-align:center;font-weight:800;" />
+          <button id="btnSaveAnchor" class="btn btn-gold" type="button" style="min-height:36px;padding:6px 11px;font-size:12px;">Save</button>
+        </div>
+      </div>
+
+      <!-- EVERY-SHOT GREEN YES / RED NO BUTTONS -->
+      <div style="font-size:12px;font-weight:800;color:#a7f3d0;text-align:center;">Did you stick to your routine on that shot?</div>
+      <div class="routine-yn-grid">
+        <button id="btnShotYes" class="btn routine-yes-btn" type="button">
+          <span class="yn-big">🟢 YES</span>
+          <small>Stuck to Routine (<span id="shotYesCnt">0</span>)</small>
+        </button>
+        <button id="btnShotNo" class="btn routine-no-btn" type="button">
+          <span class="yn-big">🔴 NO</span>
+          <small>Rushed / Skipped (<span id="shotNoCnt">0</span>)</small>
+        </button>
+      </div>
+
+      <!-- LIVE TALLY BAR & END-OF-ROUND SAVE -->
+      <div id="caddyRoutineTallyBar" class="reality-banner" style="padding:9px 11px;font-size:12.5px;text-align:center;">
+        Tap <strong>🟢 YES</strong> or <strong>🔴 NO</strong> after every shot — build your round routine score!
+      </div>
+      <div class="btn-row" style="justify-content:space-between;gap:6px;">
+        <button id="btnShotUndo" class="btn" type="button" style="min-height:38px;padding:6px 12px;font-size:12px;">↩ Undo Last</button>
+        <button id="btnSaveShotRound" class="btn btn-primary" type="button" style="flex:1;min-height:38px;padding:6px 12px;font-size:12.5px;">💾 Save Round Tally</button>
+        <button id="btnResetShotRound" class="btn btn-danger" type="button" style="min-height:38px;padding:6px 10px;font-size:12px;">Reset</button>
+      </div>
+
+      <!-- SAVED FUTURE ROUNDS HISTORY -->
+      <details id="caddyRoutineHistoryBox" class="collapsible-card" style="background:rgba(5,18,13,0.65);border:1px solid #234c3d;border-radius:10px;padding:9px 11px;">
+        <summary style="cursor:pointer;font-size:12.5px;font-weight:800;color:#fde68a;">📒 Saved Routine Rounds (<span id="savedRoutineCount">0</span>)</summary>
+        <div id="caddyRoutineHistoryList" class="hint" style="margin-top:8px;">No saved routine rounds yet — tap <strong>💾 Save Round Tally</strong> after 9 or 18 holes!</div>
+      </details>
     </div>
 
     <!-- COLLAPSIBLE MY BAG STOCK CARRIES (Unlocked at L2–L3) -->
