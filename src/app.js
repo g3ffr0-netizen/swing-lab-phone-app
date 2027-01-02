@@ -134,12 +134,16 @@ function renderLevels() {
   mindLevelCue.textContent = cur.cue;
 }
 
-// Bottom Nav & Reusable Tab Switcher (hides biomechanics profile on 📍 Caddy for a clean on-course HUD!)
+// Bottom Nav & Reusable Tab Switcher (hides topbar + level bar + bio profile on 📍 Caddy so it starts right at Course GPS!)
+const appTopbar = document.getElementById("appTopbar");
 const bioProfileWrap = document.getElementById("bioProfileWrap");
 
 function switchTab(tabId) {
   document.querySelectorAll(".nav-btn").forEach((x) => x.classList.toggle("active", x.dataset.tab === tabId));
   document.querySelectorAll(".tab-panel").forEach((p) => p.classList.toggle("active", p.id === tabId));
+  if (appTopbar) {
+    appTopbar.style.display = tabId === "tab-caddy" ? "none" : "flex";
+  }
   if (bioProfileWrap) {
     bioProfileWrap.style.display = tabId === "tab-caddy" ? "none" : "flex";
   }
@@ -203,7 +207,7 @@ const caddyGpsMarkRow = document.getElementById("caddyGpsMarkRow");
 const caddyGpsStatus = document.getElementById("caddyGpsStatus");
 const caddyBagDetails = document.getElementById("caddyBagDetails");
 const caddyBagGrid = document.getElementById("caddyBagGrid");
-const caddyTierPill = document.getElementById("caddyTierPill");
+const caddyLevelQuickSel = document.getElementById("caddyLevelQuickSel");
 const btnNerdGatePill = document.getElementById("btnNerdGatePill");
 const nerdChecklistPanel = document.getElementById("nerdChecklistPanel");
 
@@ -310,7 +314,11 @@ function renderCaddy() {
   }
 
   // Apply Level-Gated Progressive Disclosure
-  caddyTierPill.textContent = tier.tierLabel;
+  if (caddyLevelQuickSel) {
+    caddyLevelQuickSel.value = String(activeLevelIdx);
+    const l3Opt = caddyLevelQuickSel.querySelector('option[value="3"]');
+    if (l3Opt) l3Opt.textContent = nerdSt.unlocked ? "🧠 L3 · Nerd Mode" : "🔒 L3 · Nerd Mode";
+  }
   renderNerdGateUI(nerdSt);
   renderSavedCourseSelector();
 
@@ -401,6 +409,17 @@ function renderCaddy() {
   if (jumpBtn && rec.guideLieId) {
     jumpBtn.addEventListener("click", () => jumpToTrickyLieInPractice(rec.guideLieId));
   }
+}
+
+if (caddyLevelQuickSel) {
+  caddyLevelQuickSel.addEventListener("change", () => {
+    activeLevelIdx = Number(caddyLevelQuickSel.value) || 0;
+    if (activeLevelIdx === 3 && !getNerdUnlockStatus(nerdUnlocks).unlocked) {
+      nerdChecklistOpen = true;
+    }
+    renderLevels();
+    renderCaddy();
+  });
 }
 
 btnNerdGatePill.addEventListener("click", () => {
@@ -777,6 +796,42 @@ document.getElementById("btnResetShotRound").addEventListener("click", () => {
   saveShotRoutineData(shotRoutineData);
   renderCaddyShotRoutine();
 });
+
+// 🫁 Inline 1-Tap Box Breathing Pacer inside 📍 Caddy (4-4-4-4 without leaving the fairway!)
+let caddyBreathTimer = null;
+const btnCaddyBreathe = document.getElementById("btnCaddyBreathe");
+const caddyBreathStatus = document.getElementById("caddyBreathStatus");
+if (btnCaddyBreathe && caddyBreathStatus) {
+  const breathSteps = [
+    { label: "🌬️ BREATHE IN", sec: 4 },
+    { label: "⏸️ HOLD FULL", sec: 4 },
+    { label: "😮‍💨 BREATHE OUT", sec: 4 },
+    { label: "⏸️ HOLD EMPTY", sec: 4 },
+  ];
+  let bIdx = 0;
+  let bLeft = 4;
+  btnCaddyBreathe.addEventListener("click", () => {
+    if (caddyBreathTimer) {
+      clearInterval(caddyBreathTimer);
+      caddyBreathTimer = null;
+      btnCaddyBreathe.textContent = "🫁 Breathe";
+      caddyBreathStatus.textContent = "1–2 slow breaths before stepping in — drops nerves & softens your grip!";
+      return;
+    }
+    bIdx = 0;
+    bLeft = breathSteps[0].sec;
+    btnCaddyBreathe.textContent = "⏹ Stop";
+    caddyBreathStatus.innerHTML = `<strong>${breathSteps[0].label} — ${bLeft}s</strong>`;
+    caddyBreathTimer = setInterval(() => {
+      bLeft -= 1;
+      if (bLeft <= 0) {
+        bIdx = (bIdx + 1) % breathSteps.length;
+        bLeft = breathSteps[bIdx].sec;
+      }
+      caddyBreathStatus.innerHTML = `<strong>${breathSteps[bIdx].label} — ${bLeft}s</strong>`;
+    }, 1000);
+  });
+}
 
 function renderTrickyLies() {
   lieGrid.innerHTML = "";
@@ -1409,10 +1464,10 @@ document.getElementById("btnCloseGuideBot").addEventListener("click", () => begi
 // 📤 1-Tap Share Swing Lab & 💬 Beta Tester Feedback
 document.getElementById("btnShareSwing").addEventListener("click", async () => {
   const url = window.location.href;
-  const text = "Check out Swing Lab — From Hacker to Scratch (free offline golf coach for iPhone & Android)! Has 3D AIron Brian, Video Trimmer, Tricky Lies, Practice Proof & Mind Coach:";
+  const text = "Check out Swing Lab — How Low Can You Go (free offline golf coach for iPhone & Android)! Has 3D AIron Brian, Video Trimmer, Smart Caddy, Practice Proof & Mind Coach:";
   try {
     if (navigator.share) {
-      await navigator.share({ title: "⛳ Swing Lab — From Hacker to Scratch", text, url });
+      await navigator.share({ title: "⛳ Swing Lab — How Low Can You Go", text, url });
       swingStatus.textContent = "✅ Shared Swing Lab with a golf mate!";
       return;
     }

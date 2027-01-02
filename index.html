@@ -6,18 +6,18 @@
   <meta name="theme-color" content="#10b981" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <title>Swing Lab — From Hacker to Scratch</title>
+  <title>Swing Lab — How Low Can You Go</title>
   <link rel="manifest" href="manifest.webmanifest" />
   <link rel="icon" href="assets/icon.svg" type="image/svg+xml" />
   <link rel="stylesheet" href="src/styles.css" />
 </head>
 <body>
 <div class="app-shell">
-  <header class="topbar">
+  <header id="appTopbar" class="topbar">
     <div class="brand-row">
       <div>
-        <div class="brand-title">⛳ Swing Lab — From Hacker to Scratch</div>
-        <div class="brand-sub" id="activeLevelSub">v23 · 📍 Level-Gated Caddy &amp; Shot Routine Tally · 🏌️ AIron Brian 3D · 🧠 Mind Coach</div>
+        <div class="brand-title">⛳ Swing Lab — How Low Can You Go</div>
+        <div class="brand-sub" id="activeLevelSub">v24 · 📍 Clean Caddy &amp; Box Breathe · 🏌️ AIron Brian 3D · 🧠 Mind Coach</div>
       </div>
       <button id="btnOpenSettings" class="pill-btn" type="button">⚙️ AI Key / Locker</button>
     </div>
@@ -219,7 +219,12 @@
       <div class="brand-row">
         <h2 class="section-title">📍 Smart Caddy</h2>
         <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;">
-          <span id="caddyTierPill" class="course-mini-pill">L0 · Bare Minimum</span>
+          <select id="caddyLevelQuickSel" aria-label="Caddy detail level" style="width:auto;padding:4px 8px;font-size:11.5px;font-weight:800;border-radius:999px;background:rgba(16,185,129,0.16);border:1px solid rgba(52,211,153,0.55);color:#a7f3d0;">
+            <option value="0">L0 · Simple</option>
+            <option value="1">L1 · 95–110</option>
+            <option value="2">L2 · Break 85</option>
+            <option value="3">🔒 L3 · Nerd Mode</option>
+          </select>
           <button id="btnNerdGatePill" class="pill-btn" type="button" title="Pass 3 Coach Mastery Checks to unlock Full Nerd Mode (L3)">🔒 Nerd Mode (0/3)</button>
         </div>
       </div>
@@ -327,6 +332,15 @@
           <input id="caddyAnchorInput" type="text" value="Coil · Finish · Hold" placeholder="e.g. Coil · Finish · Hold" style="flex:1;padding:7px 10px;font-size:13px;text-align:center;font-weight:800;" />
           <button id="btnSaveAnchor" class="btn btn-gold" type="button" style="min-height:36px;padding:6px 11px;font-size:12px;">Save</button>
         </div>
+      </div>
+
+      <!-- 🫁 ON-COURSE BOX BREATHING REMINDER & 1-TAP PACER -->
+      <div class="caddy-cue-bar" style="border-left-color:#38bdf8;background:rgba(8,34,46,0.75);">
+        <div style="flex:1;min-width:185px;">
+          <strong style="color:#7dd3fc;font-size:11px;text-transform:uppercase;display:block;margin-bottom:2px;">🫁 Remember to Box Breathe (4-4-4-4)</strong>
+          <span id="caddyBreathStatus">1–2 slow breaths before stepping in — drops nerves &amp; softens your grip!</span>
+        </div>
+        <button id="btnCaddyBreathe" class="btn btn-primary" type="button" style="min-height:36px;padding:6px 11px;font-size:12px;white-space:nowrap;">🫁 Breathe</button>
       </div>
 
       <!-- EVERY-SHOT GREEN YES / RED NO BUTTONS -->
@@ -607,7 +621,7 @@
       <h3 class="section-title">💬 Beta Tester Feedback</h3>
       <button id="btnCloseSwingFb" class="btn" style="min-height:36px;padding:6px 12px;" type="button">✕</button>
     </div>
-    <p class="hint">Thanks for testing <strong>Swing Lab — From Hacker to Scratch (Free Beta)</strong>! Tap a rating, jot down what helped most or what felt confusing, and send it straight back!</p>
+    <p class="hint">Thanks for testing <strong>Swing Lab — How Low Can You Go (Free Beta)</strong>! Tap a rating, jot down what helped most or what felt confusing, and send it straight back!</p>
     <div class="btn-row">
       <button class="btn sw-fb-rate" data-rate="🔥 Love It!" type="button" style="flex:1;min-height:40px;padding:6px;">🔥 Love It!</button>
       <button class="btn sw-fb-rate" data-rate="👍 Useful" type="button" style="flex:1;min-height:40px;padding:6px;">👍 Useful</button>

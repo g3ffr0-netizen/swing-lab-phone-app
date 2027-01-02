@@ -56,12 +56,12 @@ assert.ok(html.includes('id="domHandSel"') && html.includes('id="domEyeSel"'), "
 assert.ok(html.includes('id="byronCamSel"') && html.includes('id="byronLookSel"') && html.includes('width="720"'), "Expected 3D AIron Brian camera/look controls and Retina 720 canvas");
 assert.ok(html.includes("AIron Brian") && !/Iron Byron/i.test(html), "Expected AIron Brian branding with zero Iron Byron trademark text in index.html");
 const swSrc = fs.readFileSync(path.join(root, "sw.js"), "utf8");
-assert.ok(swSrc.includes("swing-lab-v23") && swSrc.includes("./src/mind-coach.js") && swSrc.includes("./src/caddy.js") && swSrc.includes("./src/course-db.js"), "Expected sw.js cache bumped to swing-lab-v23 with course-db.js");
+assert.ok(swSrc.includes("swing-lab-v24") && swSrc.includes("./src/mind-coach.js") && swSrc.includes("./src/caddy.js") && swSrc.includes("./src/course-db.js"), "Expected sw.js cache bumped to swing-lab-v24 with course-db.js");
 assert.ok(swSrc.includes("if (url.origin !== self.location.origin) return;"), "Service worker must NOT intercept external OSM requests");
 assert.ok(html.includes('href="/social-golf-captain-app/"') && html.includes('id="linkSocialGolf"'), "Expected Social Golf Captain cross-link in Practice tab");
 assert.ok(html.includes("Just Checking (No Specific Miss)") && html.includes('value="find_miss"'), "Expected Just Checking and Find My Miss options");
 assert.ok(BEGINNER_COACH_GUIDE.length >= 6, "Expected full PGA Beginner Coach Guide chapters");
-assert.ok(html.includes('id="btnOpenBeginnerGuide"') && html.includes('id="beginnerGuideModal"') && html.includes('id="btnShareSwing"') && html.includes('id="swingFeedbackModal"') && html.includes("From Hacker to Scratch"), "Expected v15 Hacker to Scratch tagline, Guide, Share & Feedback");
+assert.ok(html.includes('id="btnOpenBeginnerGuide"') && html.includes('id="beginnerGuideModal"') && html.includes('id="btnShareSwing"') && html.includes('id="swingFeedbackModal"') && html.includes("How Low Can You Go") && !html.includes("Hacker to Scratch"), "Expected Swing Lab — How Low Can You Go branding, Guide, Share & Feedback");
 
 // 6. Validate AI Iron Byron 3D kinematics (Perfect vs Fault vs Exaggerate + both cameras + both clubs)
 assert.equal(Object.keys(BYRON_FAULTS).length, 4);
@@ -367,8 +367,8 @@ const parsed18 = parseOverpassGreens(mockOsmElements, { detailed: false });
 assert.equal(parsed18.length, 18);
 assert.ok(JSON.stringify(parsed18).length < 1800, `Basic 18-hole course should stay ultra-compact (~1 KB), got ${JSON.stringify(parsed18).length} bytes`);
 
-// 11. Validate v23 On-Course Caddy 3-Word Anchor, Shot-by-Shot Green YES / Red NO Routine Tally & Hidden Bio Profile on Caddy
-assert.ok(html.includes('id="bioProfileWrap"') && html.includes('id="caddyMindCard"') && html.includes('id="btnShotYes"') && html.includes('id="btnShotNo"') && html.includes('id="btnSaveShotRound"'));
+// 11. Validate v23/v24 On-Course Caddy 3-Word Anchor, Shot-by-Shot Green YES / Red NO Routine Tally, Clean Topbar Hide & Box Breathe Reminder
+assert.ok(html.includes('id="appTopbar"') && html.includes('id="bioProfileWrap"') && html.includes('id="caddyMindCard"') && html.includes('id="btnShotYes"') && html.includes('id="btnShotNo"') && html.includes('id="btnSaveShotRound"') && html.includes('id="btnCaddyBreathe"') && html.includes('id="caddyLevelQuickSel"'));
 let sr = defaultShotRoutineData();
 assert.equal(sr.anchor, "Coil · Finish · Hold");
 sr.currentShots.push(true, true, false, true); // 3 YES, 1 NO -> 75%
