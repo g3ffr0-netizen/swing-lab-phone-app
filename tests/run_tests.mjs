@@ -9,14 +9,15 @@ import { analyzeSwingPlainEnglish } from "../src/swing-coach.js";
 import { BYRON_FAULTS, computeByronPose, computeShotTelemetry, ballFlightPos, project3D, getSwingPhaseLabel, IronByronSim } from "../src/iron-byron.js";
 import { MIND_COACH_BENEFITS, ROUTINE_BOXES, computeRoutineProofStats, formatRelPar, defaultShotRoutineData, computeShotRoutineStats, commitShotRoutineRound } from "../src/mind-coach.js";
 import { CADDY_LIES, getLiesForTier, getNerdUnlockStatus, getCaddyTierConfig, computeGpsDistanceM, computeCaddyRecommendation } from "../src/caddy.js";
-import { saveCourseToDb, loadSavedCourses, upsertCustomGreenCentre, computeHoleDistances, parseOverpassGreens } from "../src/course-db.js";
+import { saveCourseToDb, loadSavedCourses, upsertCustomGreenCentre, computeHoleDistances, parseOverpassGreens, buildSampleDemoCourse, encodeCoursePack, decodeCoursePack, findNearestHole } from "../src/course-db.js";
+import { buildHoleFrame, projectHolePointToCanvas, canvasPointToGps, computeLaserSplit, HoleRadarView } from "../src/hole-radar.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const root = path.resolve(__dirname, "..");
 
 // 1. Validate zero personal names ("rusty", "geoff"), zero "mangrove" refs, and zero third-party coach/brand names
 const forbidden = /\b(rusty|geoff|mangrove|karl morris|vision54|rotella|operation 36|annika|sörenstam)\b/i;
-for (const rel of ["index.html", "README.md", "manifest.webmanifest", "src/golf-data.js", "src/caddy.js", "src/course-db.js", "src/practice-tracker.js", "src/swing-coach.js", "src/iron-byron.js", "src/mind-coach.js", "src/app.js"]) {
+for (const rel of ["index.html", "README.md", "manifest.webmanifest", "src/golf-data.js", "src/caddy.js", "src/course-db.js", "src/hole-radar.js", "src/practice-tracker.js", "src/swing-coach.js", "src/iron-byron.js", "src/mind-coach.js", "src/app.js"]) {
   const txt = fs.readFileSync(path.join(root, rel), "utf8");
   assert.equal(forbidden.test(txt), false, `Found personal/local reference in ${rel}`);
 }
@@ -56,7 +57,7 @@ assert.ok(html.includes('id="domHandSel"') && html.includes('id="domEyeSel"'), "
 assert.ok(html.includes('id="byronCamSel"') && html.includes('id="byronLookSel"') && html.includes('width="720"'), "Expected 3D AIron Brian camera/look controls and Retina 720 canvas");
 assert.ok(html.includes("AIron Brian") && !/Iron Byron/i.test(html), "Expected AIron Brian branding with zero Iron Byron trademark text in index.html");
 const swSrc = fs.readFileSync(path.join(root, "sw.js"), "utf8");
-assert.ok(swSrc.includes("swing-lab-v25") && swSrc.includes("./src/mind-coach.js") && swSrc.includes("./src/caddy.js") && swSrc.includes("./src/course-db.js"), "Expected sw.js cache bumped to swing-lab-v25 with course-db.js");
+assert.ok(swSrc.includes("swing-lab-v26") && swSrc.includes("./src/mind-coach.js") && swSrc.includes("./src/caddy.js") && swSrc.includes("./src/course-db.js") && swSrc.includes("./src/hole-radar.js"), "Expected sw.js cache bumped to swing-lab-v26 with hole-radar.js");
 assert.ok(swSrc.includes("if (url.origin !== self.location.origin) return;"), "Service worker must NOT intercept external OSM requests");
 assert.ok(html.includes('href="/social-golf-captain-app/"') && html.includes('id="linkSocialGolf"'), "Expected Social Golf Captain cross-link in Practice tab");
 assert.ok(html.includes("Just Checking (No Specific Miss)") && html.includes('value="find_miss"'), "Expected Just Checking and Find My Miss options");
@@ -383,4 +384,41 @@ assert.equal(committed.data.currentShots.length, 0);
 assert.equal(committed.data.savedRounds.length, 1);
 assert.equal(computeShotRoutineStats([], committed.data.savedRounds).bestSavedPct, 75);
 
-console.log("ALL SWING LAB v23 PHONE APP TESTS PASSED! (Caddy Mind Coach Shot Tally, Hidden Caddy Bio Profile, Level-Gated Caddy L0-L3, Offline OSM Course GPS, AIron Brian v18)");
+// 12. Validate v26 Live Walk GPS, Overhead Tap-to-Laser Hole Radar, Hazard Extraction & Shareable Course Packs
+assert.ok(html.includes('id="btnToggleLiveWalkGps"') && html.includes('id="holeRadarCanvas"') && html.includes('id="btnShareCoursePack"') && html.includes('id="btnLoadDemoCourse"'));
+const demoCourse = buildSampleDemoCourse();
+assert.equal(demoCourse.holes.length, 1);
+assert.ok(demoCourse.holes[0].hazards.length >= 2);
+const packStr = encodeCoursePack(demoCourse);
+const decodedPack = decodeCoursePack(packStr);
+assert.equal(decodedPack.name, demoCourse.name);
+assert.equal(decodedPack.holes.length, 1);
+assert.equal(decodedPack.holes[0].par, 4);
+assert.equal(decodedPack.holes[0].hazards.length, 3);
+
+// Overhead hole frame round-trip + Tap-to-Laser distance split
+const h1 = demoCourse.holes[0];
+const frame = buildHoleFrame(h1.tee, h1.center, 360, 360);
+const midLat = (h1.tee.lat + h1.center.lat) / 2;
+const midGps = { lat: midLat, lon: h1.tee.lon };
+const midPx = projectHolePointToCanvas(midGps, frame);
+const roundTripGps = canvasPointToGps(midPx.x, midPx.y, frame);
+assert.ok(Math.abs(roundTripGps.lat - midGps.lat) < 0.0001 && Math.abs(roundTripGps.lon - midGps.lon) < 0.0001, "Hole radar projection round-trip failed");
+
+const laserSplit = computeLaserSplit(h1.tee, midGps, h1.center);
+assert.ok(laserSplit.toSpotM >= 165 && laserSplit.toSpotM <= 180, `Expected ~172m to midpoint layup, got ${laserSplit.toSpotM}m`);
+assert.ok(laserSplit.toGreenM >= 165 && laserSplit.toGreenM <= 180, `Expected ~172m left to green, got ${laserSplit.toGreenM}m`);
+
+// Nearest hole auto-detection
+const nearH = findNearestHole(h1.tee, demoCourse);
+assert.equal(nearH.hole, 1);
+assert.equal(nearH.distM, 0);
+
+// HoleRadarView draws & handles tap cleanly with zero runtime errors
+const radarCtx = { ...mockCtx, setLineDash() {} };
+const radar = new HoleRadarView({ width: 360, height: 360, getContext: () => radarCtx });
+radar.setState({ hole: h1, playerPos: h1.tee });
+const tapHit = radar.handleCanvasTap(180, 190);
+assert.ok(tapHit && tapHit.split && tapHit.split.toSpotM > 50 && tapHit.split.toGreenM > 50);
+
+console.log("ALL SWING LAB v26 PHONE APP TESTS PASSED! (Live Walk GPS, Overhead Tap-to-Laser Hole Radar, Shareable Course Packs, Caddy Shot Tally, AIron Brian v18, Offline PWA)");

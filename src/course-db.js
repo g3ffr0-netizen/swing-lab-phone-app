@@ -221,49 +221,101 @@ export async function findNearbyCourses(lat, lon, radiusM = 20000, fetchImpl = g
 }
 
 /**
- * Parse Overpass golf=green elements into compact hole objects.
- * Basic stores only { hole, par, center }; Detailed also keeps { polygon } (~12-24 pts per green).
+ * Parse Overpass golf=green (+ optional tee, hole, bunker, water) elements into compact hole objects.
+ * Basic stores green centres, tees, par, length & nearby hazard centroids (~2 KB for 18 holes);
+ * Detailed also preserves green polygons for L3 directional F/M/B.
  */
 export function parseOverpassGreens(elements, { detailed = false } = {}) {
   const greens = [];
+  const tees = [];
+  const holePaths = [];
+  const hazards = [];
+
   for (const el of elements || []) {
-    if (el.tags?.golf !== "green") continue;
+    const gTag = String(el.tags?.golf || "").toLowerCase();
+    const natTag = String(el.tags?.natural || "").toLowerCase();
     let center = el.center ? { lat: Number(el.center.lat), lon: Number(el.center.lon) } : null;
     let polygon = null;
-    if (Array.isArray(el.geometry) && el.geometry.length >= 3) {
-      const pts = el.geometry
+    let geomPts = null;
+
+    if (Array.isArray(el.geometry) && el.geometry.length >= 2) {
+      geomPts = el.geometry
         .filter((g) => Number.isFinite(Number(g.lat)) && Number.isFinite(Number(g.lon)))
         .map((g) => ({ lat: Number(Number(g.lat).toFixed(6)), lon: Number(Number(g.lon).toFixed(6)) }));
-      if (pts.length >= 3) {
-        if (!center) {
-          const avgLat = pts.reduce((a, p) => a + p.lat, 0) / pts.length;
-          const avgLon = pts.reduce((a, p) => a + p.lon, 0) / pts.length;
-          center = { lat: Number(avgLat.toFixed(6)), lon: Number(avgLon.toFixed(6)) };
-        }
-        if (detailed) polygon = pts;
+      if (geomPts.length >= 2 && !center) {
+        const avgLat = geomPts.reduce((a, p) => a + p.lat, 0) / geomPts.length;
+        const avgLon = geomPts.reduce((a, p) => a + p.lon, 0) / geomPts.length;
+        center = { lat: Number(avgLat.toFixed(6)), lon: Number(avgLon.toFixed(6)) };
       }
+      if (geomPts.length >= 3 && detailed) polygon = geomPts;
+    }
+    if (!center && Number.isFinite(Number(el.lat)) && Number.isFinite(Number(el.lon))) {
+      center = { lat: Number(Number(el.lat).toFixed(6)), lon: Number(Number(el.lon).toFixed(6)) };
     }
     if (!center) continue;
+
     const refNum = Number(String(el.tags?.ref || "").replace(/[^\d]/g, ""));
+    const validRef = Number.isFinite(refNum) && refNum >= 1 && refNum <= 18 ? refNum : null;
     const parNum = Number(el.tags?.par);
-    greens.push({
-      refNum: Number.isFinite(refNum) && refNum >= 1 && refNum <= 18 ? refNum : null,
-      par: Number.isFinite(parNum) && parNum >= 3 && parNum <= 5 ? parNum : 4,
-      center: { lat: Number(center.lat.toFixed(6)), lon: Number(center.lon.toFixed(6)) },
-      ...(detailed && polygon ? { polygon } : {}),
-    });
+    const validPar = Number.isFinite(parNum) && parNum >= 3 && parNum <= 5 ? parNum : null;
+
+    if (gTag === "green") {
+      greens.push({
+        refNum: validRef,
+        par: validPar || 4,
+        center: { lat: Number(center.lat.toFixed(6)), lon: Number(center.lon.toFixed(6)) },
+        ...(detailed && polygon ? { polygon } : {}),
+      });
+    } else if (gTag === "tee") {
+      tees.push({ refNum: validRef, lat: center.lat, lon: center.lon });
+    } else if (gTag === "hole" && geomPts && geomPts.length >= 2) {
+      holePaths.push({
+        refNum: validRef,
+        par: validPar,
+        start: geomPts[0],
+        end: geomPts[geomPts.length - 1],
+      });
+    } else if (gTag === "bunker" || gTag === "water_hazard" || gTag === "lateral_water_hazard" || natTag === "water") {
+      hazards.push({
+        type: gTag === "bunker" ? "bunker" : "water",
+        lat: Number(center.lat.toFixed(6)),
+        lon: Number(center.lon.toFixed(6)),
+      });
+    }
   }
 
-  // Assign hole numbers 1..18 cleanly (respect OSM `ref` if present, fill remaining sequentially)
+  // Assign hole numbers 1..18 cleanly (respect OSM `ref` if present, match holePaths to nearest green)
   const used = new Set();
   const holes = [];
   const unnumbered = [];
   for (const g of greens) {
-    if (g.refNum && !used.has(g.refNum)) {
-      used.add(g.refNum);
-      holes.push({ hole: g.refNum, par: g.par, center: g.center, ...(g.polygon ? { polygon: g.polygon } : {}) });
+    let ref = g.refNum;
+    let par = g.par;
+    let tee = null;
+
+    // Match holePath whose end (or start) lands closest to this green (< 55m)
+    let bestPath = null;
+    let bestDist = 55;
+    for (const hp of holePaths) {
+      const dEnd = computeGpsDistanceM(g.center, hp.end) ?? 9999;
+      const dStart = computeGpsDistanceM(g.center, hp.start) ?? 9999;
+      const d = Math.min(dEnd, dStart);
+      if (d < bestDist) {
+        bestDist = d;
+        bestPath = { hp, teePt: dEnd <= dStart ? hp.start : hp.end };
+      }
+    }
+    if (bestPath) {
+      if (!ref && bestPath.hp.refNum) ref = bestPath.hp.refNum;
+      if (bestPath.hp.par) par = bestPath.hp.par;
+      tee = bestPath.teePt;
+    }
+
+    if (ref && !used.has(ref)) {
+      used.add(ref);
+      holes.push({ hole: ref, par, tee, center: g.center, ...(g.polygon ? { polygon: g.polygon } : {}) });
     } else {
-      unnumbered.push(g);
+      unnumbered.push({ par, tee, center: g.center, ...(g.polygon ? { polygon: g.polygon } : {}) });
     }
   }
   let nextNum = 1;
@@ -271,15 +323,31 @@ export function parseOverpassGreens(elements, { detailed = false } = {}) {
     while (used.has(nextNum) && nextNum <= 18) nextNum++;
     if (nextNum > 18) break;
     used.add(nextNum);
-    holes.push({ hole: nextNum, par: g.par, center: g.center, ...(g.polygon ? { polygon: g.polygon } : {}) });
+    holes.push({ hole: nextNum, ...g });
   }
   holes.sort((a, b) => a.hole - b.hole);
+
+  // Attach matching tees (by ref if missing) + nearest bunkers/water hazards (within 180m of green/corridor) + hole length
+  for (const h of holes) {
+    if (!h.tee) {
+      const tRef = tees.find((t) => t.refNum === h.hole);
+      if (tRef) h.tee = { lat: tRef.lat, lon: tRef.lon };
+    }
+    h.lengthM = h.tee ? computeGpsDistanceM(h.tee, h.center) : (h.par === 3 ? 155 : h.par === 5 ? 485 : 355);
+    const nearHaz = hazards
+      .map((hz) => ({ ...hz, distToGreenM: computeGpsDistanceM(hz, h.center) ?? 9999 }))
+      .filter((hz) => hz.distToGreenM <= 165)
+      .sort((a, b) => a.distToGreenM - b.distToGreenM)
+      .slice(0, 6);
+    if (nearHaz.length) h.hazards = nearHaz;
+  }
+
   return holes;
 }
 
 /**
- * Download an 18-hole golf course from OSM Overpass in either Basic (~1 KB `out center`)
- * or Detailed (`out geom` green polygons for L3 directional F/M/B).
+ * Download an 18-hole golf course from OSM Overpass in either Basic (~2 KB centres + tees/hazards)
+ * or Detailed (`out center geom` green polygons for L3 directional F/M/B).
  */
 export async function downloadCourseFromOsm(courseMeta, { detailed = false, fetchImpl = globalThis.fetch } = {}) {
   const lat = Number(courseMeta?.lat);
@@ -287,8 +355,17 @@ export async function downloadCourseFromOsm(courseMeta, { detailed = false, fetc
   if (!Number.isFinite(lat) || !Number.isFinite(lon)) {
     throw new Error("Missing course coordinates");
   }
-  const outClause = detailed ? "out center geom;" : "out center;";
-  const ql = `[out:json][timeout:20];(way["golf"="green"](around:1600,${lat},${lon});relation["golf"="green"](around:1600,${lat},${lon}););${outClause}`;
+  const greenOut = detailed ? "out center geom;" : "out center;";
+  const ql =
+    `[out:json][timeout:22];(` +
+    `way["golf"="green"](around:1600,${lat},${lon});` +
+    `relation["golf"="green"](around:1600,${lat},${lon});` +
+    `way["golf"="hole"](around:1600,${lat},${lon});` +
+    `way["golf"="tee"](around:1600,${lat},${lon});` +
+    `way["golf"="bunker"](around:1600,${lat},${lon});` +
+    `way["golf"="water_hazard"](around:1600,${lat},${lon});` +
+    `way["natural"="water"](around:1600,${lat},${lon});` +
+    `);${greenOut}`;
   const data = await queryOverpassWithFallback(ql, fetchImpl);
   const holes = parseOverpassGreens(data.elements, { detailed });
   return {
@@ -299,4 +376,136 @@ export async function downloadCourseFromOsm(courseMeta, { detailed = false, fetc
     mode: detailed ? "detailed" : "basic",
     holes,
   };
+}
+
+/**
+ * Built-in offline demo hole so any player can test the Tap-to-Laser Hole Radar on the couch!
+ */
+export function buildSampleDemoCourse() {
+  const tee = { lat: -33.8700, lon: 151.2093 };
+  const center = { lat: -33.8669, lon: 151.2093 }; // ~345m straight North
+  return {
+    id: "demo_par4_radar",
+    name: "Sample Par-4 Radar Demo",
+    mode: "detailed",
+    holes: [
+      {
+        hole: 1,
+        par: 4,
+        lengthM: 345,
+        tee,
+        center,
+        polygon: [
+          { lat: center.lat - 14 / 111133, lon: center.lon },
+          { lat: center.lat + 14 / 111133, lon: center.lon },
+          { lat: center.lat, lon: center.lon - 11 / 92400 },
+          { lat: center.lat, lon: center.lon + 11 / 92400 },
+        ],
+        hazards: [
+          { type: "bunker", lat: center.lat - 28 / 111133, lon: center.lon + 18 / 92400, distToGreenM: 33 },
+          { type: "bunker", lat: center.lat - 120 / 111133, lon: center.lon - 22 / 92400, distToGreenM: 122 },
+          { type: "water", lat: center.lat - 75 / 111133, lon: center.lon + 26 / 92400, distToGreenM: 79 },
+        ],
+      },
+    ],
+  };
+}
+
+/**
+ * Encode an offline course pack into a compact URL-safe string for 1-tap sharing with mates!
+ */
+export function encodeCoursePack(course) {
+  if (!course || !Array.isArray(course.holes)) return "";
+  const compact = {
+    v: 1,
+    n: String(course.name || "Shared Course").slice(0, 60),
+    m: course.mode === "detailed" ? "detailed" : "basic",
+    h: course.holes.slice(0, 18).map((h) => ({
+      i: h.hole,
+      p: h.par || 4,
+      c: [Number(h.center.lat.toFixed(6)), Number(h.center.lon.toFixed(6))],
+      ...(h.tee ? { t: [Number(h.tee.lat.toFixed(6)), Number(h.tee.lon.toFixed(6))] } : {}),
+      ...(Array.isArray(h.hazards) && h.hazards.length
+        ? { z: h.hazards.slice(0, 5).map((hz) => [hz.type === "water" ? "w" : "b", Number(hz.lat.toFixed(6)), Number(hz.lon.toFixed(6))]) }
+        : {}),
+    })),
+  };
+  const json = JSON.stringify(compact);
+  const bytes = new TextEncoder().encode(json);
+  let bin = "";
+  bytes.forEach((b) => { bin += String.fromCharCode(b); });
+  return btoa(bin).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+}
+
+export function decodeCoursePack(encodedOrJson) {
+  const raw = String(encodedOrJson || "").trim();
+  if (!raw) return null;
+  let obj = null;
+  try {
+    if (raw.startsWith("{")) {
+      obj = JSON.parse(raw);
+    } else {
+      const b64 = raw.replace(/-/g, "+").replace(/_/g, "/") + "===".slice((raw.length + 3) % 4);
+      const bin = atob(b64);
+      const bytes = Uint8Array.from(bin, (ch) => ch.charCodeAt(0));
+      obj = JSON.parse(new TextDecoder().decode(bytes));
+    }
+  } catch {
+    return null;
+  }
+  if (!obj || typeof obj !== "object") return null;
+  // Support already-expanded course JSON as well as compact pack
+  if (Array.isArray(obj.holes)) return obj;
+  if (!Array.isArray(obj.h) || !obj.h.length) return null;
+
+  const holes = obj.h
+    .filter((x) => Array.isArray(x.c) && x.c.length === 2)
+    .map((x) => {
+      const center = { lat: Number(x.c[0]), lon: Number(x.c[1]) };
+      const tee = Array.isArray(x.t) && x.t.length === 2 ? { lat: Number(x.t[0]), lon: Number(x.t[1]) } : null;
+      const hazards = Array.isArray(x.z)
+        ? x.z.map((hz) => ({
+            type: hz[0] === "w" ? "water" : "bunker",
+            lat: Number(hz[1]),
+            lon: Number(hz[2]),
+            distToGreenM: computeGpsDistanceM({ lat: Number(hz[1]), lon: Number(hz[2]) }, center) ?? 0,
+          }))
+        : [];
+      return {
+        hole: Number(x.i) || 1,
+        par: Number(x.p) || 4,
+        lengthM: tee ? computeGpsDistanceM(tee, center) : 350,
+        center,
+        ...(tee ? { tee } : {}),
+        ...(hazards.length ? { hazards } : {}),
+      };
+    })
+    .sort((a, b) => a.hole - b.hole);
+
+  if (!holes.length) return null;
+  return {
+    id: `shared_${Date.now()}`,
+    name: String(obj.n || "Shared Course"),
+    mode: obj.m === "detailed" ? "detailed" : "basic",
+    holes,
+  };
+}
+
+/**
+ * Find the hole whose tee (or green) is closest to the player for smart Auto-Hole suggestion.
+ */
+export function findNearestHole(playerPos, course) {
+  if (!playerPos || !course || !Array.isArray(course.holes) || !course.holes.length) return null;
+  let best = null;
+  let bestD = Infinity;
+  for (const h of course.holes) {
+    const dTee = h.tee ? (computeGpsDistanceM(playerPos, h.tee) ?? Infinity) : Infinity;
+    const dGrn = h.center ? (computeGpsDistanceM(playerPos, h.center) ?? Infinity) : Infinity;
+    const d = Math.min(dTee, dGrn);
+    if (d < bestD) {
+      bestD = d;
+      best = { hole: h.hole, distM: d };
+    }
+  }
+  return best;
 }

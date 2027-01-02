@@ -52,7 +52,12 @@ import {
   searchCoursesByName,
   findNearbyCourses,
   downloadCourseFromOsm,
+  buildSampleDemoCourse,
+  encodeCoursePack,
+  decodeCoursePack,
+  findNearestHole,
 } from "./course-db.js";
+import { HoleRadarView } from "./hole-radar.js";
 
 const PROFILE_KEY = "swinglab_dom_profile_v1";
 let activeLevelIdx = 0;
@@ -218,6 +223,15 @@ const courseSearchResults = document.getElementById("courseSearchResults");
 const savedCourseSel = document.getElementById("savedCourseSel");
 const caddyHoleLbl = document.getElementById("caddyHoleLbl");
 const courseDbStatus = document.getElementById("courseDbStatus");
+const caddyHoleInfoPill = document.getElementById("caddyHoleInfoPill");
+const btnToggleLiveWalkGps = document.getElementById("btnToggleLiveWalkGps");
+const holeRadarCanvas = document.getElementById("holeRadarCanvas");
+const holeLaserReadout = document.getElementById("holeLaserReadout");
+const btnUseLaserDist = document.getElementById("btnUseLaserDist");
+const holeRadar = holeRadarCanvas ? new HoleRadarView(holeRadarCanvas) : null;
+let liveWalkWatchId = null;
+let livePlayerGpsPos = null;
+let lastLaserToSpotM = null;
 
 function awardNerdCheck(key) {
   if (!nerdUnlocks[key]) {
@@ -246,9 +260,26 @@ function renderSavedCourseSelector() {
     const holeObj = (active.holes || []).find((h) => Number(h.hole) === activeCourseHole);
     activeCoursePill.textContent = `${active.name} · H${activeCourseHole}${active.mode === "detailed" ? " · Detailed" : " · Basic"}`;
     caddyHoleLbl.textContent = `Hole ${activeCourseHole}${holeObj?.par ? ` (P${holeObj.par})` : ""}`;
+    if (holeObj && caddyHoleInfoPill) {
+      const hazBits = (holeObj.hazards || [])
+        .slice(0, 3)
+        .map((hz) => `${hz.type === "water" ? "💧 Water" : "🏖️ Bunker"} ${hz.distToGreenM}m from green`)
+        .join(" · ");
+      caddyHoleInfoPill.style.display = "block";
+      caddyHoleInfoPill.innerHTML =
+        `<strong>⛳ Hole ${holeObj.hole} · Par ${holeObj.par || 4}${holeObj.lengthM ? ` · ${holeObj.lengthM}m` : ""}</strong>` +
+        (hazBits ? hazBits : "No hazards tagged on OSM — tap the Overhead Radar below to laser any layup!");
+    } else if (caddyHoleInfoPill) {
+      caddyHoleInfoPill.style.display = "none";
+    }
+    if (holeRadar) {
+      holeRadar.setState({ hole: holeObj || null, playerPos: livePlayerGpsPos });
+    }
   } else {
     activeCoursePill.textContent = "Manual · Basic";
     caddyHoleLbl.textContent = `Hole ${activeCourseHole}`;
+    if (caddyHoleInfoPill) caddyHoleInfoPill.style.display = "none";
+    if (holeRadar) holeRadar.setState({ hole: null, playerPos: livePlayerGpsPos, tapPos: null });
   }
 }
 
@@ -555,13 +586,163 @@ savedCourseSel.addEventListener("change", () => {
 document.getElementById("btnPrevHole").addEventListener("click", () => {
   activeCourseHole = activeCourseHole <= 1 ? 18 : activeCourseHole - 1;
   caddyLiveFmb = null;
+  if (holeRadar) holeRadar.tapPos = null;
   renderCaddy();
 });
 document.getElementById("btnNextHole").addEventListener("click", () => {
   activeCourseHole = activeCourseHole >= 18 ? 1 : activeCourseHole + 1;
   caddyLiveFmb = null;
+  if (holeRadar) holeRadar.tapPos = null;
   renderCaddy();
 });
+
+// ⛳ 1-Tap Sample Demo Hole (lets anyone try Tap-to-Laser Radar immediately on the couch!)
+document.getElementById("btnLoadDemoCourse").addEventListener("click", () => {
+  const demo = buildSampleDemoCourse();
+  savedCourses = saveCourseToDb(demo);
+  activeCourseId = demo.id;
+  activeCourseHole = 1;
+  livePlayerGpsPos = demo.holes[0].tee;
+  if (holeRadar) holeRadar.tapPos = null;
+  const radarBox = document.getElementById("holeRadarBox");
+  if (radarBox) radarBox.open = true;
+  setCaddyRawDist(demo.holes[0].lengthM);
+  courseDbStatus.textContent = "✅ Loaded Sample Par-4 Radar Demo — tap any bunker, water or fairway spot on the radar to laser!";
+});
+
+// 📤 Share Verified Course Pack via URL (?course=...) or clipboard
+document.getElementById("btnShareCoursePack").addEventListener("click", async () => {
+  const active = getActiveCourse();
+  if (!active || !active.holes?.length) {
+    courseDbStatus.textContent = "Load or map a course first before sharing a Course Pack!";
+    return;
+  }
+  const encoded = encodeCoursePack(active);
+  const shareUrl = `${window.location.origin}${window.location.pathname}?course=${encoded}`;
+  const shareText = `⛳ Swing Lab Offline Course Pack: ${active.name} (${active.holes.length} holes) — tap to load straight into 📍 Caddy!`;
+  try {
+    if (navigator.share) {
+      await navigator.share({ title: `Swing Lab Course: ${active.name}`, text: shareText, url: shareUrl });
+      courseDbStatus.textContent = `✅ Shared ${active.name} Course Pack!`;
+      return;
+    }
+  } catch (err) {
+    if (err && err.name === "AbortError") return;
+  }
+  try {
+    await navigator.clipboard.writeText(shareUrl);
+    courseDbStatus.textContent = `📋 Copied 1-tap Course Pack link for ${active.name} — text it to any mate!`;
+  } catch {
+    courseDbStatus.textContent = `Share link ready (${encoded.length} chars) — open on phone to share!`;
+  }
+});
+
+// 📡 Live Continuous Walking GPS (watchPosition -> auto-updates Centre / F-C-B & Smart Club as you walk!)
+function applyLiveGpsFix(coords) {
+  livePlayerGpsPos = { lat: coords.latitude, lon: coords.longitude };
+  const course = getActiveCourse();
+  if (!course) return;
+  const nearest = findNearestHole(livePlayerGpsPos, course);
+  if (nearest && nearest.distM <= 25 && nearest.hole !== activeCourseHole) {
+    const holeCur = course.holes.find((h) => Number(h.hole) === activeCourseHole);
+    const curD = holeCur ? (computeGpsDistanceM(livePlayerGpsPos, holeCur.center) ?? 999) : 999;
+    if (curD > 60) {
+      activeCourseHole = nearest.hole;
+      if (holeRadar) holeRadar.tapPos = null;
+    }
+  }
+  const holeObj = course.holes?.find((h) => Number(h.hole) === activeCourseHole);
+  if (!holeObj) return;
+  const nerdSt = getNerdUnlockStatus(nerdUnlocks);
+  const tier = getCaddyTierConfig(activeLevelIdx, nerdSt.unlocked);
+  const dists = computeHoleDistances(livePlayerGpsPos, holeObj, { detailed: tier.detailedMapping });
+  if (dists) {
+    setCaddyRawDist(dists.middle, dists);
+    courseDbStatus.textContent = `📡 Live Walk GPS · H${activeCourseHole} (${dists.mode}): F ${dists.front}m · C ${dists.middle}m · B ${dists.back}m (±${Math.round(coords.accuracy || 0)}m)`;
+  }
+}
+
+if (btnToggleLiveWalkGps) {
+  btnToggleLiveWalkGps.addEventListener("click", () => {
+    if (liveWalkWatchId !== null) {
+      try { navigator.geolocation.clearWatch(liveWalkWatchId); } catch {}
+      liveWalkWatchId = null;
+      btnToggleLiveWalkGps.textContent = "📡 Live Walk GPS: OFF";
+      btnToggleLiveWalkGps.className = "btn";
+      courseDbStatus.textContent = "Live Walk GPS paused — tap anytime to resume hands-free tracking.";
+      return;
+    }
+    if (!navigator.geolocation) {
+      courseDbStatus.textContent = "Phone GPS unavailable on this browser — use the manual slider below.";
+      return;
+    }
+    if (!getActiveCourse()) {
+      courseDbStatus.textContent = "Load a course (or tap ⛳ Demo Hole / 🚩 Save Green Centre) before turning on Live Walk GPS!";
+      return;
+    }
+    btnToggleLiveWalkGps.textContent = "🟢 Live Walk GPS: ON";
+    btnToggleLiveWalkGps.className = "btn btn-primary";
+    courseDbStatus.textContent = "📡 Live Walk GPS active — distances tick down automatically as you walk!";
+    liveWalkWatchId = navigator.geolocation.watchPosition(
+      (pos) => applyLiveGpsFix(pos.coords),
+      (err) => { courseDbStatus.textContent = `GPS signal weak (${err.message}) — waiting for satellite lock…`; },
+      { enableHighAccuracy: true, maximumAge: 3000, timeout: 15000 }
+    );
+  });
+}
+
+// 🎯 Tap-to-Laser Hole Radar interaction
+if (holeRadarCanvas && holeRadar) {
+  const handleRadarPointer = (ev) => {
+    const rect = holeRadarCanvas.getBoundingClientRect();
+    const scaleX = holeRadarCanvas.width / Math.max(1, rect.width);
+    const scaleY = holeRadarCanvas.height / Math.max(1, rect.height);
+    const cx = (ev.clientX - rect.left) * scaleX;
+    const cy = (ev.clientY - rect.top) * scaleY;
+    const hit = holeRadar.handleCanvasTap(cx, cy);
+    if (hit && hit.split) {
+      lastLaserToSpotM = hit.split.toSpotM;
+      holeLaserReadout.innerHTML = `<strong>🎯 To Spot: ${hit.split.toSpotM}m</strong> · <strong>⛳ Left to Green: ${hit.split.toGreenM}m</strong>`;
+      if (btnUseLaserDist) {
+        btnUseLaserDist.style.display = "inline-flex";
+        btnUseLaserDist.textContent = `Use ${hit.split.toSpotM}m`;
+      }
+    }
+  };
+  holeRadarCanvas.addEventListener("pointerdown", handleRadarPointer);
+}
+if (btnUseLaserDist) {
+  btnUseLaserDist.addEventListener("click", () => {
+    if (Number.isFinite(lastLaserToSpotM) && lastLaserToSpotM >= 5) {
+      setCaddyRawDist(lastLaserToSpotM);
+      courseDbStatus.textContent = `🎯 Smart Caddy locked onto your ${lastLaserToSpotM}m laser target!`;
+    }
+  });
+}
+const btnClearLaserPin = document.getElementById("btnClearLaserPin");
+if (btnClearLaserPin) {
+  btnClearLaserPin.addEventListener("click", () => {
+    lastLaserToSpotM = null;
+    if (holeRadar) { holeRadar.tapPos = null; holeRadar.draw(); }
+    if (holeLaserReadout) holeLaserReadout.textContent = "Tap any bunker, water or layup spot on the map to laser!";
+    if (btnUseLaserDist) btnUseLaserDist.style.display = "none";
+  });
+}
+
+// Auto-import shared ?course=<pack> URL parameter on startup!
+try {
+  const urlCourse = new URLSearchParams(window.location.search).get("course");
+  if (urlCourse) {
+    const imported = decodeCoursePack(urlCourse);
+    if (imported && imported.holes?.length) {
+      savedCourses = saveCourseToDb(imported);
+      activeCourseId = imported.id;
+      activeCourseHole = imported.holes[0].hole || 1;
+      courseDbStatus.textContent = `✅ Imported shared Course Pack: ${imported.name} (${imported.holes.length} holes) offline!`;
+      switchTab("tab-caddy");
+    }
+  }
+} catch {}
 
 document.getElementById("btnLiveHoleGps").addEventListener("click", () => {
   const course = getActiveCourse();
