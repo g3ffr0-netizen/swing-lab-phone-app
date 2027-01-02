@@ -57,7 +57,7 @@ import {
   decodeCoursePack,
   findNearestHole,
 } from "./course-db.js";
-import { HoleRadarView } from "./hole-radar.js";
+import { HoleRadarView, OFF_COURSE_THRESHOLD_M } from "./hole-radar.js";
 
 const PROFILE_KEY = "swinglab_dom_profile_v1";
 let activeLevelIdx = 0;
@@ -657,6 +657,12 @@ function applyLiveGpsFix(coords) {
   const tier = getCaddyTierConfig(activeLevelIdx, nerdSt.unlocked);
   const dists = computeHoleDistances(livePlayerGpsPos, holeObj, { detailed: tier.detailedMapping });
   if (dists) {
+    if (dists.middle > OFF_COURSE_THRESHOLD_M) {
+      const km = (dists.middle / 1000).toFixed(1);
+      setCaddyRawDist(Math.min(350, holeObj.lengthM || 150), null);
+      courseDbStatus.textContent = `🏠 Previewing H${activeCourseHole} from Tee (${km} km from course — Live GPS kicks in once you arrive!)`;
+      return;
+    }
     setCaddyRawDist(dists.middle, dists);
     courseDbStatus.textContent = `📡 Live Walk GPS · H${activeCourseHole} (${dists.mode}): F ${dists.front}m · C ${dists.middle}m · B ${dists.back}m (±${Math.round(coords.accuracy || 0)}m)`;
   }
@@ -766,6 +772,12 @@ document.getElementById("btnLiveHoleGps").addEventListener("click", () => {
         { detailed: tier.detailedMapping }
       );
       if (dists) {
+        if (dists.middle > OFF_COURSE_THRESHOLD_M) {
+          const km = (dists.middle / 1000).toFixed(1);
+          setCaddyRawDist(Math.min(350, holeObj.lengthM || 150), null);
+          courseDbStatus.textContent = `🏠 Previewing Hole ${activeCourseHole} from Tee (${km} km from course — Live GPS kicks in once you arrive!)`;
+          return;
+        }
         setCaddyRawDist(dists.middle, dists);
         courseDbStatus.textContent = `✅ Hole ${activeCourseHole} (${dists.mode}): Front ${dists.front}m · Centre ${dists.middle}m · Back ${dists.back}m (±${Math.round(pos.coords.accuracy || 0)}m)`;
       }

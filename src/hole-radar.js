@@ -6,6 +6,8 @@
 
 import { computeGpsDistanceM } from "./caddy.js";
 
+export const OFF_COURSE_THRESHOLD_M = 700;
+
 /**
  * Compute laser split distances when tapping a target spot on the hole:
  * - toSpotM: distance from player to tapped layup/hazard spot
@@ -108,13 +110,31 @@ export class HoleRadarView {
     this.draw();
   }
 
+  _resolveAnchor() {
+    if (!this.hole || !this.hole.center) return { anchor: null, onCourse: false };
+    const pDist = this.playerPos ? (computeGpsDistanceM(this.playerPos, this.hole.center) ?? Infinity) : Infinity;
+    const onCourse = Number.isFinite(pDist) && pDist >= 15 && pDist <= OFF_COURSE_THRESHOLD_M;
+    if (onCourse) return { anchor: this.playerPos, onCourse: true };
+    if (this.hole.tee && (computeGpsDistanceM(this.hole.tee, this.hole.center) ?? 0) >= 15) {
+      return { anchor: this.hole.tee, onCourse: false };
+    }
+    const approxLen = this.hole.lengthM || (this.hole.par === 3 ? 155 : 340);
+    return {
+      anchor: {
+        lat: Number(this.hole.center.lat) - approxLen / 111133,
+        lon: Number(this.hole.center.lon),
+      },
+      onCourse: false,
+    };
+  }
+
   handleCanvasTap(cx, cy) {
     if (!this.frame || !this.hole?.center) return null;
     const gps = canvasPointToGps(cx, cy, this.frame);
     this.tapPos = gps;
     this.draw();
-    const anchor = this.playerPos || this.hole.tee || this.frame.anchorPos;
-    return { tapPos: gps, split: computeLaserSplit(anchor, gps, this.hole.center) };
+    const { anchor } = this._resolveAnchor();
+    return { tapPos: gps, split: computeLaserSplit(anchor || this.frame.anchorPos, gps, this.hole.center) };
   }
 
   draw() {
@@ -138,15 +158,8 @@ export class HoleRadarView {
       return;
     }
 
-    // Determine bottom anchor: live player GPS if available, else hole tee, else synthetic 160m South point
-    let anchor = this.playerPos || this.hole.tee;
-    if (!anchor || (computeGpsDistanceM(anchor, this.hole.center) ?? 0) < 15) {
-      const approxLen = this.hole.lengthM || (this.hole.par === 3 ? 155 : 340);
-      anchor = {
-        lat: Number(this.hole.center.lat) - approxLen / 111133,
-        lon: Number(this.hole.center.lon),
-      };
-    }
+    // Off-course guard (>700m away): preview cleanly from hole Tee instead of stretching 3 km to the couch!
+    const { anchor, onCourse } = this._resolveAnchor();
 
     const frame = buildHoleFrame(anchor, this.hole.center, w, h);
     this.frame = frame;
@@ -314,7 +327,7 @@ export class HoleRadarView {
     ctx.fillText(`H${this.hole.hole} · Par ${this.hole.par || 4} · ${Math.round(frame.spanM)}m`, 10, 18);
     ctx.fillStyle = "#94a3b8";
     ctx.textAlign = "right";
-    ctx.fillText(this.playerPos ? "📡 Live GPS · Tap anywhere to laser" : "Tap anywhere on hole to laser", w - 10, 18);
+    ctx.fillText(onCourse ? "📡 Live GPS · Tap to laser" : "🏠 Tee Preview · Tap to laser", w - 10, 18);
     ctx.restore();
   }
 }

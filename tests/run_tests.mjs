@@ -57,7 +57,7 @@ assert.ok(html.includes('id="domHandSel"') && html.includes('id="domEyeSel"'), "
 assert.ok(html.includes('id="byronCamSel"') && html.includes('id="byronLookSel"') && html.includes('width="720"'), "Expected 3D AIron Brian camera/look controls and Retina 720 canvas");
 assert.ok(html.includes("AIron Brian") && !/Iron Byron/i.test(html), "Expected AIron Brian branding with zero Iron Byron trademark text in index.html");
 const swSrc = fs.readFileSync(path.join(root, "sw.js"), "utf8");
-assert.ok(swSrc.includes("swing-lab-v26") && swSrc.includes("./src/mind-coach.js") && swSrc.includes("./src/caddy.js") && swSrc.includes("./src/course-db.js") && swSrc.includes("./src/hole-radar.js"), "Expected sw.js cache bumped to swing-lab-v26 with hole-radar.js");
+assert.ok(swSrc.includes("swing-lab-v27") && swSrc.includes("./src/mind-coach.js") && swSrc.includes("./src/caddy.js") && swSrc.includes("./src/course-db.js") && swSrc.includes("./src/hole-radar.js"), "Expected sw.js cache bumped to swing-lab-v27 with hole-radar.js");
 assert.ok(swSrc.includes("if (url.origin !== self.location.origin) return;"), "Service worker must NOT intercept external OSM requests");
 assert.ok(html.includes('href="/social-golf-captain-app/"') && html.includes('id="linkSocialGolf"'), "Expected Social Golf Captain cross-link in Practice tab");
 assert.ok(html.includes("Just Checking (No Specific Miss)") && html.includes('value="find_miss"'), "Expected Just Checking and Find My Miss options");
@@ -421,4 +421,8 @@ radar.setState({ hole: h1, playerPos: h1.tee });
 const tapHit = radar.handleCanvasTap(180, 190);
 assert.ok(tapHit && tapHit.split && tapHit.split.toSpotM > 50 && tapHit.split.toGreenM > 50);
 
-console.log("ALL SWING LAB v26 PHONE APP TESTS PASSED! (Live Walk GPS, Overhead Tap-to-Laser Hole Radar, Shareable Course Packs, Caddy Shot Tally, AIron Brian v18, Offline PWA)");
+// v27 Off-Course Preview Guard: when player GPS is 2.5 km away, Radar cleanly anchors at Hole Tee (not 2.5 km away!)
+radar.setState({ hole: h1, playerPos: { lat: h1.center.lat - 0.023, lon: h1.center.lon } });
+assert.ok(radar.frame.spanM < 400, `Off-course preview must anchor at Tee (~345m), not stretch 2.5km! got ${radar.frame.spanM.toFixed(0)}m`);
+
+console.log("ALL SWING LAB v27 PHONE APP TESTS PASSED! (Off-Course Tee Preview Guard, Live Walk GPS, Overhead Tap-to-Laser Hole Radar, Shareable Course Packs, AIron Brian v18)");
