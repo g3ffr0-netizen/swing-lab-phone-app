@@ -56,7 +56,7 @@ assert.ok(html.includes('id="domHandSel"') && html.includes('id="domEyeSel"'), "
 assert.ok(html.includes('id="byronCamSel"') && html.includes('id="byronLookSel"') && html.includes('width="720"'), "Expected 3D AIron Brian camera/look controls and Retina 720 canvas");
 assert.ok(html.includes("AIron Brian") && !/Iron Byron/i.test(html), "Expected AIron Brian branding with zero Iron Byron trademark text in index.html");
 const swSrc = fs.readFileSync(path.join(root, "sw.js"), "utf8");
-assert.ok(swSrc.includes("swing-lab-v24") && swSrc.includes("./src/mind-coach.js") && swSrc.includes("./src/caddy.js") && swSrc.includes("./src/course-db.js"), "Expected sw.js cache bumped to swing-lab-v24 with course-db.js");
+assert.ok(swSrc.includes("swing-lab-v25") && swSrc.includes("./src/mind-coach.js") && swSrc.includes("./src/caddy.js") && swSrc.includes("./src/course-db.js"), "Expected sw.js cache bumped to swing-lab-v25 with course-db.js");
 assert.ok(swSrc.includes("if (url.origin !== self.location.origin) return;"), "Service worker must NOT intercept external OSM requests");
 assert.ok(html.includes('href="/social-golf-captain-app/"') && html.includes('id="linkSocialGolf"'), "Expected Social Golf Captain cross-link in Practice tab");
 assert.ok(html.includes("Just Checking (No Specific Miss)") && html.includes('value="find_miss"'), "Expected Just Checking and Find My Miss options");
@@ -229,7 +229,7 @@ assert.equal(mStats.adherencePct, 50);
 assert.equal(mStats.strokesSavedPer18, 18.0);
 assert.equal(formatRelPar(0), "E");
 assert.equal(formatRelPar(2), "+2");
-assert.ok(html.includes('id="holeStrip"') && html.includes('id="myRoutineCard"') && html.includes('id="mindBenefitsList"'));
+assert.ok(!html.includes('id="holeStrip"') && html.includes('id="btnJumpCaddyRoutine"') && html.includes('id="myRoutineCard"') && html.includes('id="mindBenefitsList"'));
 
 // 9. Validate v19 Tab Restructure (Tab 2 = 📍 Caddy, Tricky Lies 3-rule guide moved inside 📊 Practice, GPS & Plays-Like math)
 assert.ok(html.includes('data-tab="tab-caddy"') && html.includes('id="tab-caddy"') && !html.includes('id="tab-lies"'), "Expected Tab 2 renamed to Caddy (#tab-caddy) and #tab-lies removed");

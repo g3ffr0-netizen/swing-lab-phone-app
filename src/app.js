@@ -1013,8 +1013,6 @@ async function runSwingAnalysis(frames = []) {
     renderLocker();
 renderMindGuide();
 initRoutineBuilder();
-syncRoutineToggleUi();
-renderMindTracker();
 renderBeginnerGuide();
     swingStatus.textContent = "✅ Saved to your offline Swings Locker! Hit 5 balls, then upload Swing #2!";
   } catch (err) {
@@ -1212,22 +1210,17 @@ byronScrub.addEventListener("input", () => {
 updateByronAdvice();
 byronSim.start();
 
-// 🧠 Mind Coach: Guide, 3-Box Routine Builder & 18-Hole Routine Tracker
+// 🧠 Mind Coach: Caddy Tracker Pointer, 3-Step Routine Builder & Plain-English Guide
 let mindData = loadMindData();
-let activeHoleNum = Math.min(18, (mindData.currentRound.length || 0) + 1);
-let pendingUsedRoutine = true;
 
-const mindUsedAvg = document.getElementById("mindUsedAvg");
-const mindUsedSub = document.getElementById("mindUsedSub");
-const mindSkipAvg = document.getElementById("mindSkipAvg");
-const mindSkipSub = document.getElementById("mindSkipSub");
-const mindProofBanner = document.getElementById("mindProofBanner");
-const activeHoleLbl = document.getElementById("activeHoleLbl");
-const roundAdherenceLbl = document.getElementById("roundAdherenceLbl");
-const holeStrip = document.getElementById("holeStrip");
-const btnRoutineYes = document.getElementById("btnRoutineYes");
-const btnRoutineNo = document.getElementById("btnRoutineNo");
-const mindTrackerStatus = document.getElementById("mindTrackerStatus");
+const btnJumpCaddyRoutine = document.getElementById("btnJumpCaddyRoutine");
+if (btnJumpCaddyRoutine) {
+  btnJumpCaddyRoutine.addEventListener("click", () => {
+    switchTab("tab-caddy");
+    const card = document.getElementById("caddyMindCard");
+    if (card) card.scrollIntoView({ behavior: "smooth", block: "start" });
+  });
+}
 
 const routineThinkSel = document.getElementById("routineThinkSel");
 const routinePlaySel = document.getElementById("routinePlaySel");
@@ -1276,111 +1269,6 @@ function initRoutineBuilder() {
   routineCustomIn.addEventListener("input", updateCard);
   updateCard();
 }
-
-function syncRoutineToggleUi() {
-  btnRoutineYes.className = pendingUsedRoutine ? "btn btn-primary" : "btn";
-  btnRoutineNo.className = !pendingUsedRoutine ? "btn btn-danger" : "btn";
-}
-
-function renderMindTracker() {
-  const allHoles = [...mindData.historyHoles, ...mindData.currentRound];
-  const stats = computeRoutineProofStats(allHoles);
-  const roundStats = computeRoutineProofStats(mindData.currentRound);
-
-  mindUsedAvg.textContent = stats.usedAvgRelPar !== null ? `${stats.usedAvgRelPar > 0 ? "+" : ""}${stats.usedAvgRelPar}` : "--";
-  mindUsedSub.textContent = stats.usedCount
-    ? `${stats.usedCount} holes · ${stats.usedParOrBetterPct}% Par+ · ${stats.usedBlowUpPct}% Dbl+`
-    : "0 holes logged";
-
-  mindSkipAvg.textContent = stats.skippedAvgRelPar !== null ? `${stats.skippedAvgRelPar > 0 ? "+" : ""}${stats.skippedAvgRelPar}` : "--";
-  mindSkipSub.textContent = stats.skippedCount
-    ? `${stats.skippedCount} holes · ${stats.skippedParOrBetterPct}% Par+ · ${stats.skippedBlowUpPct}% Dbl+`
-    : "0 holes logged";
-
-  if (stats.strokesSavedPer18 !== null) {
-    if (stats.strokesSavedPer18 > 0) {
-      mindProofBanner.innerHTML =
-        `🔥 <strong>Mental Proof (${stats.totalHoles} holes · ${stats.adherencePct}% Routine Adherence):</strong> ` +
-        `Sticking to your routine saves <strong>~${stats.strokesSavedPer18} strokes per 18 holes</strong> ` +
-        `(${formatRelPar(stats.usedAvgRelPar)}/hole vs. ${formatRelPar(stats.skippedAvgRelPar)}/hole when rushed)!`;
-    } else {
-      mindProofBanner.innerHTML =
-        `🧠 <strong>${stats.totalHoles} holes logged (${stats.adherencePct}% adherence):</strong> Keep tracking every hole — watch your blow-up % drop as your routine becomes automatic!`;
-    }
-  } else {
-    mindProofBanner.innerHTML =
-      `🧠 Log holes where you <strong>✅ Stuck to Routine</strong> and holes where you <strong>❌ Skipped / Rushed</strong> to see the exact strokes your routine saves per 18 holes!`;
-  }
-
-  activeHoleLbl.textContent = `Logging Hole ${activeHoleNum} of 18`;
-  roundAdherenceLbl.textContent =
-    roundStats.totalHoles > 0
-      ? `This Round: ${roundStats.usedCount}/${roundStats.totalHoles} (${roundStats.adherencePct}%)`
-      : "This Round: 0 / 18 holes";
-
-  const byHole = new Map(mindData.currentRound.map((h) => [h.hole, h]));
-  holeStrip.innerHTML = "";
-  for (let h = 1; h <= 18; h++) {
-    const entry = byHole.get(h);
-    const btn = document.createElement("button");
-    btn.type = "button";
-    btn.className = `hole-pill${h === activeHoleNum ? " active" : ""}${entry ? (entry.usedRoutine ? " used" : " skipped") : ""}`;
-    btn.innerHTML = `<span>H${h}</span><small>${entry ? `${entry.usedRoutine ? "✅" : "❌"} ${formatRelPar(entry.relPar)}` : "—"}</small>`;
-    btn.addEventListener("click", () => {
-      activeHoleNum = h;
-      if (entry) pendingUsedRoutine = entry.usedRoutine;
-      syncRoutineToggleUi();
-      renderMindTracker();
-renderBeginnerGuide();
-    });
-    holeStrip.appendChild(btn);
-  }
-}
-
-btnRoutineYes.addEventListener("click", () => { pendingUsedRoutine = true; syncRoutineToggleUi(); });
-btnRoutineNo.addEventListener("click", () => { pendingUsedRoutine = false; syncRoutineToggleUi(); });
-
-document.querySelectorAll(".result-btn").forEach((btn) => {
-  btn.addEventListener("click", () => {
-    const relPar = Number(btn.dataset.relpar);
-    const idx = mindData.currentRound.findIndex((h) => h.hole === activeHoleNum);
-    const entry = { hole: activeHoleNum, usedRoutine: pendingUsedRoutine, relPar };
-    if (idx >= 0) mindData.currentRound[idx] = entry;
-    else mindData.currentRound.push(entry);
-    saveMindData(mindData);
-    mindTrackerStatus.textContent = `Logged Hole ${activeHoleNum}: ${pendingUsedRoutine ? "✅ Routine Used" : "❌ Skipped"} · ${formatRelPar(relPar)}`;
-    if (activeHoleNum < 18) activeHoleNum++;
-    pendingUsedRoutine = true;
-    syncRoutineToggleUi();
-    renderMindTracker();
-renderBeginnerGuide();
-  });
-});
-
-document.getElementById("btnSaveMindRound").addEventListener("click", () => {
-  if (!mindData.currentRound.length) {
-    mindTrackerStatus.textContent = "Log at least 1 hole first before saving the round!";
-    return;
-  }
-  const cnt = mindData.currentRound.length;
-  mindData.historyHoles.push(...mindData.currentRound);
-  mindData.currentRound = [];
-  mindData.savedRoundsCount = (mindData.savedRoundsCount || 0) + 1;
-  activeHoleNum = 1;
-  saveMindData(mindData);
-  renderMindTracker();
-renderBeginnerGuide();
-  mindTrackerStatus.textContent = `✅ Saved ${cnt} holes into your Lifetime Mental Proof (${mindData.historyHoles.length} total holes tracked)!`;
-});
-
-document.getElementById("btnResetMindRound").addEventListener("click", () => {
-  mindData.currentRound = [];
-  activeHoleNum = 1;
-  saveMindData(mindData);
-  renderMindTracker();
-renderBeginnerGuide();
-  mindTrackerStatus.textContent = "Current round cleared — ready for Hole 1!";
-});
 
 // Box Breathing Mind Coach
 const breathRing = document.getElementById("breathRing");
@@ -1575,8 +1463,6 @@ renderPracticeTracker();
 renderLocker();
 renderMindGuide();
 initRoutineBuilder();
-syncRoutineToggleUi();
-renderMindTracker();
 renderBeginnerGuide();
 
 if ("serviceWorker" in navigator) {
